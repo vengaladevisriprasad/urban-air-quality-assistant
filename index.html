@@ -3,800 +3,238 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="AeroCare AI — Next-Gen Urban Air Quality & Winter Smog Intelligence Platform powered by Google Gemini GenAI and real-time atmospheric telemetry." />
-  <title>AeroCare AI | Urban Air Intelligence & Smog Command Center</title>
+  <meta name="description" content="AeroCare 3D — Spatial Urban Air Quality & Winter Smog Intelligence Platform powered by Three.js WebGL, Open-Meteo Telemetry, and Google Gemini GenAI." />
+  <title>AeroCare 3D | Spatial Urban Air & Smog Intelligence</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+      }
+    }
+  </script>
   <style>
     :root {
-      --bg-base: #060b19;
-      --bg-grad-1: rgba(14, 165, 233, 0.14);
-      --bg-grad-2: rgba(16, 185, 129, 0.11);
-      --glass: rgba(15, 23, 42, 0.72);
-      --glass-strong: rgba(30, 41, 59, 0.85);
-      --glass-hover: rgba(51, 65, 85, 0.65);
-      --border: rgba(148, 163, 184, 0.16);
-      --border-glow: rgba(56, 189, 248, 0.45);
+      --bg-void: #030612;
+      --hud-bg: rgba(8, 14, 30, 0.66);
+      --hud-card: rgba(15, 23, 42, 0.72);
+      --hud-border: rgba(56, 189, 248, 0.24);
+      --hud-glow: 0 0 32px rgba(14, 165, 233, 0.16);
       --text-main: #f8fafc;
-      --text-sub: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #34d399;
-      --good: #10b981;
-      --mod: #f59e0b;
-      --poor: #f97316;
-      --severe: #ef4444;
-      --radius-lg: 18px;
-      --radius-md: 12px;
-      --shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.65);
+      --text-dim: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+      --radius: 16px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--bg-base);
-      background-image:
-        radial-gradient(circle at 12% 15%, var(--bg-grad-1), transparent 42%),
-        radial-gradient(circle at 88% 80%, var(--bg-grad-2), transparent 45%);
+      background: var(--bg-void);
       color: var(--text-main);
       min-height: 100vh;
-      line-height: 1.55;
-      padding: 1.25rem;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Fullscreen Interactive 3D WebGL Canvas */
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      display: block;
+    }
+
+    /* Subtle Vignette for HUD Readability */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 45%, transparent 28%, rgba(3, 6, 18, 0.78) 100%),
+        linear-gradient(180deg, rgba(3, 6, 18, 0.55) 0%, transparent 18%, transparent 82%, rgba(3, 6, 18, 0.85) 100%);
     }
 
     .skip-link {
       position: absolute; left: -999px; top: 0;
-      background: var(--accent); color: #041322; padding: 0.6rem 1.1rem; font-weight: 700;
+      background: var(--cyan); color: #020617; padding: 0.6rem 1rem; font-weight: 800; z-index: 999;
     }
-    .skip-link:focus { left: 1rem; top: 1rem; z-index: 999; border-radius: 8px; }
+    .skip-link:focus { left: 1rem; top: 1rem; border-radius: 8px; }
 
-    .shell { max-width: 1240px; margin: 0 auto; }
+    /* Spatial HUD Layout */
+    .hud-wrapper {
+      position: relative;
+      z-index: 2;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 1.1rem 1.4rem 2rem;
+    }
 
-    /* Top Navigation Bar */
     .topbar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 1rem; padding: 1rem 1.4rem;
-      background: var(--glass); backdrop-filter: blur(16px);
-      border: 1px solid var(--border); border-radius: var(--radius-lg);
-      margin-bottom: 1.4rem; box-shadow: var(--shadow);
+      gap: 1rem; padding: 0.85rem 1.3rem;
+      background: var(--hud-bg); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--hud-border); border-radius: var(--radius);
+      box-shadow: var(--hud-glow); margin-bottom: 1.2rem;
     }
+
     .brand { display: flex; align-items: center; gap: 0.85rem; }
-    .brand-icon {
-      width: 42px; height: 42px; border-radius: 12px;
-      background: linear-gradient(135deg, #0284c7, #10b981);
-      display: grid; place-items: center; font-weight: 900; font-size: 1.2rem; color: #fff;
-      box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+    .orb-logo {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7 55%, #0f172a);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      display: grid; place-items: center; font-weight: 900; font-size: 1rem; color: #fff;
     }
     .brand h1 {
-      font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em;
-      background: linear-gradient(90deg, #f8fafc, #7dd3fc);
+      font-size: 1.28rem; font-weight: 800; letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #ffffff, #38bdf8, #34d399);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .brand p { font-size: 0.82rem; color: var(--text-sub); }
+    .brand p { font-size: 0.78rem; color: var(--text-dim); letter-spacing: 0.03em; }
 
-    .status-pills { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 0.4rem;
-      padding: 0.38rem 0.8rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
-      background: rgba(30, 41, 59, 0.9); border: 1px solid var(--border); color: #cbd5e1;
+    .cam-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+    .cam-btn {
+      background: rgba(15, 23, 42, 0.85); border: 1px solid var(--hud-border);
+      color: #cbd5e1; padding: 0.38rem 0.78rem; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 8px var(--good); }
-
-    /* Main 2-Column Dashboard Grid */
-    .dashboard {
-      display: grid; grid-template-columns: 1fr; gap: 1.4rem;
-    }
-    @media (min-width: 980px) {
-      .dashboard { grid-template-columns: 390px 1fr; align-items: start; }
+    .cam-btn:hover, .cam-btn.active {
+      background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #fff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
     }
 
-    .panel {
-      background: var(--glass); backdrop-filter: blur(16px);
-      border: 1px solid var(--border); border-radius: var(--radius-lg);
-      padding: 1.4rem; box-shadow: var(--shadow);
+    /* 3-Column Spatial Grid (Left Control | Center 3D Viewport Window | Right AI Intel) */
+    .spatial-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.2rem;
     }
-    .panel-title {
-      font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em;
-      color: var(--accent); font-weight: 700; margin-bottom: 1rem;
+    @media (min-width: 1120px) {
+      .spatial-grid {
+        grid-template-columns: 350px 1fr 440px;
+        align-items: start;
+      }
+    }
+
+    .hud-panel {
+      background: var(--hud-bg);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--hud-border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--hud-glow);
+    }
+
+    .sec-label {
+      font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--cyan); font-weight: 800; margin-bottom: 0.85rem;
       display: flex; justify-content: space-between; align-items: center;
     }
 
-    /* Preset City Chips */
-    .presets { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+    .city-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.95rem; }
     .chip {
-      background: rgba(30, 41, 59, 0.9); border: 1px solid var(--border);
-      color: #cbd5e1; padding: 0.3rem 0.68rem; border-radius: 999px;
-      font-size: 0.78rem; cursor: pointer; transition: all 0.15s; width: auto;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #cbd5e1; padding: 0.28rem 0.65rem; border-radius: 999px;
+      font-size: 0.76rem; cursor: pointer; transition: all 0.15s;
     }
     .chip:hover, .chip.active {
-      border-color: var(--accent); color: #fff; background: rgba(56, 189, 248, 0.18);
+      border-color: var(--cyan); background: rgba(56, 189, 248, 0.22); color: #fff;
     }
 
-    label { display: block; font-size: 0.82rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.35rem; }
+    label { display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.3rem; }
     input, select {
-      width: 100%; padding: 0.68rem 0.85rem; border-radius: var(--radius-md);
-      border: 1px solid var(--border); background: rgba(6, 11, 25, 0.8);
-      color: var(--text-main); font-size: 0.92rem; margin-bottom: 0.95rem;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%; padding: 0.6rem 0.8rem; border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.24); background: rgba(3, 7, 18, 0.78);
+      color: var(--text-main); font-size: 0.88rem; margin-bottom: 0.85rem;
     }
     input:focus, select:focus, button:focus {
-      outline: none; border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+      outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
     }
 
-    .btn-primary {
-      width: 100%; padding: 0.85rem 1.2rem; border: none; border-radius: var(--radius-md);
+    .btn-launch {
+      width: 100%; padding: 0.82rem 1rem; border: none; border-radius: 11px;
       background: linear-gradient(135deg, #0284c7, #0ea5e9, #10b981);
-      color: #fff; font-weight: 700; font-size: 0.96rem; cursor: pointer;
-      box-shadow: 0 10px 25px -8px rgba(14, 165, 233, 0.6);
+      color: #fff; font-weight: 800; font-size: 0.9rem; letter-spacing: 0.02em;
+      cursor: pointer; box-shadow: 0 8px 28px rgba(14, 165, 233, 0.45);
       transition: transform 0.15s, filter 0.15s;
     }
-    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.08); }
-    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+    .btn-launch:hover { transform: translateY(-1px); filter: brightness(1.1); }
+    .btn-launch:disabled { opacity: 0.6; cursor: not-allowed; }
 
-    /* Interactive What-If Simulator */
-    .simulator {
-      margin-top: 1.3rem; padding-top: 1.2rem; border-top: 1px solid var(--border);
+    /* Interactive 3D Smog Reduction Simulator */
+    .sim-box {
+      margin-top: 1.15rem; padding-top: 1rem; border-top: 1px solid rgba(148, 163, 184, 0.18);
     }
-    .slider-row { margin-bottom: 0.9rem; }
-    .slider-header { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 0.3rem; }
-    .slider-header strong { color: var(--accent-2); }
+    .slider-meta { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 0.25rem; }
+    .slider-meta strong { color: var(--emerald); }
     input[type="range"] {
-      -webkit-appearance: none; height: 6px; border-radius: 999px;
-      background: #1e293b; border: none; padding: 0; margin-bottom: 0.25rem;
+      -webkit-appearance: none; height: 5px; border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95); border: none; padding: 0; margin-bottom: 0.75rem;
     }
     input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
-      background: var(--accent); cursor: pointer; box-shadow: 0 0 10px var(--accent);
+      -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+      background: var(--cyan); cursor: pointer; box-shadow: 0 0 12px var(--cyan);
     }
 
-    /* Right Column: Telemetry Hero + AI Action Center */
-    .hero-grid {
-      display: grid; grid-template-columns: 1fr; gap: 1.25rem; margin-bottom: 1.25rem;
-    }
-    @media (min-width: 720px) {
-      .hero-grid { grid-template-columns: 240px 1fr; }
-    }
-
-    .gauge-card {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; background: var(--glass-strong);
-      border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.2rem;
-    }
-    .gauge-wrap { position: relative; width: 156px; height: 156px; }
-    .gauge-wrap svg { transform: rotate(-90deg); width: 156px; height: 156px; }
-    .gauge-center {
-      position: absolute; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-    }
-    .gauge-num { font-size: 2.2rem; font-weight: 800; line-height: 1.1; }
-    .gauge-lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-sub); }
-
-    .telemetry-card {
-      background: var(--glass-strong); border: 1px solid var(--border);
-      border-radius: var(--radius-lg); padding: 1.25rem;
+    /* Center Open 3D Stage Overlay */
+    .center-stage {
       display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 540px; pointer-events: none;
     }
-    .city-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
-    .city-header h2 { font-size: 1.45rem; font-weight: 800; }
-    .severity-tag {
-      padding: 0.3rem 0.75rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700;
-      background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35);
+    .stage-top-hud {
+      pointer-events: auto;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;
+      background: rgba(8, 14, 30, 0.55); backdrop-filter: blur(14px);
+      border: 1px solid var(--hud-border); border-radius: var(--radius); padding: 0.85rem 1.15rem;
+    }
+    .stage-city h2 { font-size: 1.35rem; font-weight: 800; }
+    .stage-city p { font-size: 0.78rem; color: var(--text-dim); }
+    .aqi-pill {
+      padding: 0.35rem 0.85rem; border-radius: 999px; font-weight: 800; font-size: 0.85rem;
+      background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.5); color: #fca5a5;
     }
 
-    .pollutant-strip {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin: 1rem 0;
+    .stage-bottom-hud {
+      pointer-events: auto;
+      background: rgba(8, 14, 30, 0.65); backdrop-filter: blur(18px);
+      border: 1px solid var(--hud-border); border-radius: var(--radius); padding: 1rem;
     }
-    .pol-box {
-      background: rgba(6, 11, 25, 0.65); border: 1px solid var(--border);
-      border-radius: 10px; padding: 0.6rem; text-align: center;
+    .telemetry-row {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; text-align: center;
     }
-    .pol-box span { display: block; font-size: 0.72rem; color: var(--text-sub); }
-    .pol-box strong { font-size: 1.05rem; color: #f1f5f9; }
+    .t-cell {
+      background: rgba(3, 7, 18, 0.65); border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px; padding: 0.5rem 0.3rem;
+    }
+    .t-cell span { display: block; font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; }
+    .t-cell strong { font-size: 0.98rem; color: #fff; }
 
-    /* Impact KPI Cards */
-    .kpi-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; margin-bottom: 1.25rem;
+    /* Right Panel: Quantified Impact & Gemini Action Cards */
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-bottom: 1rem;
     }
-    .kpi {
-      background: linear-gradient(145deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.9));
-      border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.95rem;
+    .kpi-tile {
+      background: rgba(3, 7, 18, 0.72); border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px; padding: 0.72rem 0.6rem; text-align: center;
     }
-    .kpi-val { font-size: 1.4rem; font-weight: 800; color: var(--accent-2); }
-    .kpi-lbl { font-size: 0.78rem; color: var(--text-sub); }
-    .bar-track { height: 5px; background: #0f172a; border-radius: 999px; margin-top: 0.5rem; overflow: hidden; }
-    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 65%; transition: width 0.35s ease; }
+    .kpi-tile strong { display: block; font-size: 1.18rem; color: var(--emerald); font-weight: 800; }
+    .kpi-tile span { font-size: 0.7rem; color: var(--text-dim); }
 
-    /* Tabs & Action Cards */
     .tabs {
-      display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem;
-      border-bottom: 1px solid var(--border); padding-bottom: 0.75rem;
+      display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.85rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18); padding-bottom: 0.6rem;
     }
     .tab-btn {
-      background: transparent; border: 1px solid transparent; color: var(--text-sub);
-      padding: 0.48rem 0.9rem; border-radius: 9px; font-size: 0.85rem; font-weight: 600;
-      cursor: pointer; width: auto; transition: all 0.15s;
+      background: transparent; border: 1px solid transparent; color: var(--text-dim);
+      padding: 0.38rem 0.68rem; border-radius: 8px; font-size: 0.76rem; font-weight: 700;
+      cursor: pointer; transition: all 0.15s;
     }
-    .tab-btn:hover { color: #fff; background: rgba(51, 65, 85, 0.4); }
+    .tab-btn:hover { color: #fff; background: rgba(51, 65, 85, 0.45); }
     .tab-btn.active {
-      background: rgba(56, 189, 248, 0.16); color: var(--accent);
-      border-color: rgba(56, 189, 248, 0.4);
-    }
-
-    .action-list { display: grid; gap: 0.8rem; }
-    .action-card {
-      display: flex; gap: 0.85rem; align-items: flex-start;
-      background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border);
-      border-radius: var(--radius-md); padding: 1rem; transition: border-color 0.2s;
-    }
-    .action-card:hover { border-color: var(--border-glow); }
-    .action-card.done { opacity: 0.65; border-color: rgba(16, 185, 129, 0.4); }
-    .action-check {
-      width: 20px; height: 20px; margin-top: 0.2rem; accent-color: var(--accent-2); cursor: pointer; flex-shrink: 0;
-    }
-    .action-text { font-size: 0.94rem; color: #f1f5f9; margin-bottom: 0.45rem; }
-    .impact-badge {
-      display: inline-flex; align-items: center; gap: 0.35rem;
-      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.3);
-      color: #6ee7b7; padding: 0.2rem 0.6rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600;
-    }
-
-    .toolbar {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-      gap: 0.75rem; margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border);
-      font-size: 0.82rem; color: var(--text-sub);
-    }
-    .btn-ghost {
-      background: rgba(30, 41, 59, 0.9); border: 1px solid var(--border);
-      color: #e2e8f0; padding: 0.45rem 0.9rem; border-radius: 8px; font-size: 0.82rem;
-      cursor: pointer; width: auto;
-    }
-    .btn-ghost:hover { border-color: var(--accent); color: #fff; }
-
-    footer {
-      margin-top: 1.75rem; text-align: center; font-size: 0.82rem; color: var(--text-sub);
-    }
-    footer a { color: var(--accent); text-decoration: none; }
-    footer a:hover { text-decoration: underline; }
-  </style>
-</head>
-<body>
-  <a href="#main-content" class="skip-link">Skip to main dashboard</a>
-
-  <div class="shell">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">A</div>
-        <div>
-          <h1>AeroCare AI — Urban Air Intelligence</h1>
-          <p>GenAI Winter Smog Navigation, Low-Emission Routines &amp; Quantified Impact</p>
-        </div>
-      </div>
-      <div class="status-pills">
-        <span class="pill"><span class="dot" aria-hidden="true"></span> Open-Meteo Live Telemetry</span>
-        <span class="pill" id="ai-status-pill">Gemini 3.8 Flash Ready</span>
-      </div>
-    </header>
-
-    <main id="main-content" class="dashboard">
-      <!-- Left Control & Simulator Sidebar -->
-      <aside class="panel" aria-labelledby="config-title">
-        <div class="panel-title">
-          <span id="config-title">1. Location &amp; Household Context</span>
-        </div>
-
-        <div class="presets" role="group" aria-label="Quick City Presets">
-          <button type="button" class="chip active" data-city="New Delhi">New Delhi</button>
-          <button type="button" class="chip" data-city="Lahore">Lahore</button>
-          <button type="button" class="chip" data-city="Beijing">Beijing</button>
-          <button type="button" class="chip" data-city="Chennai">Chennai</button>
-          <button type="button" class="chip" data-city="London">London</button>
-        </div>
-
-        <form id="advisor-form" novalidate>
-          <label for="city">Target City / Neighborhood *</label>
-          <input id="city" name="city" type="text" value="New Delhi" required aria-required="true" placeholder="Enter any city worldwide..." />
-
-          <label for="household">Household Vulnerability Profile</label>
-          <select id="household" name="household">
-            <option value="Family with young children & elderly">Family with children &amp; seniors</option>
-            <option value="Daily office & university commuters">Daily commuters (office / college)</option>
-            <option value="Individual with asthma or respiratory sensitivity">Asthma / respiratory sensitivity</option>
-            <option value="Residential apartment community / RWA">Apartment society / community group</option>
-          </select>
-
-          <label for="commute">Primary Daily Mobility</label>
-          <select id="commute" name="commute">
-            <option value="Petrol car / two-wheeler">Petrol car / scooter</option>
-            <option value="Public transit / metro + walking">Metro / bus + walking</option>
-            <option value="Work / study from home">Mostly indoors / WFH</option>
-          </select>
-
-          <label for="homeSetup">Home Cooking &amp; Heating</label>
-          <select id="homeSetup" name="homeSetup">
-            <option value="LPG stove + electric room heater">LPG stove + electric heater</option>
-            <option value="Induction cooking + natural ventilation">Induction + window ventilation</option>
-            <option value="Solid fuel / incense / open balcony">Incense / coils + open balcony</option>
-          </select>
-
-          <label for="apiKey">Google Gemini API Key <span style="font-weight:400; color:var(--text-sub);">(Session memory only)</span></label>
-          <input id="apiKey" name="apiKey" type="password" autocomplete="off" placeholder="Paste AIzaSy... for live Gemini LLM" />
-
-          <button type="submit" class="btn-primary" id="generate-btn">Synthesize AI Smog Action Plan</button>
-        </form>
-
-        <!-- Live Interactive Impact Simulator -->
-        <div class="simulator" aria-labelledby="sim-title">
-          <div class="panel-title" style="margin-bottom:0.75rem;">
-            <span id="sim-title">2. Interactive What-If Impact Simulator</span>
-          </div>
-          <div class="slider-row">
-            <div class="slider-header">
-              <label for="carFreeDays" style="margin:0;">Car/Scooter-Free Days / Week</label>
-              <strong id="carFreeVal">3 days</strong>
-            </div>
-            <input type="range" id="carFreeDays" min="0" max="7" value="3" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-header">
-              <label for="filterHours" style="margin:0;">HEPA / DIY Air Filtration / Day</label>
-              <strong id="filterVal">8 hrs</strong>
-            </div>
-            <input type="range" id="filterHours" min="0" max="24" value="8" />
-          </div>
-        </div>
-      </aside>
-
-      <!-- Right Intelligence Display -->
-      <section class="panel" aria-labelledby="intel-heading" aria-live="polite">
-        <div class="panel-title">
-          <span id="intel-heading">Live Atmospheric Telemetry &amp; Personalized Guidance</span>
-          <span id="engine-label" style="color:var(--text-sub); font-weight:500; text-transform:none;">Initializing...</span>
-        </div>
-
-        <div id="status-msg" role="status" style="color:var(--text-sub); margin-bottom:0.8rem; font-size:0.9rem;"></div>
-
-        <!-- Hero Telemetry Row -->
-        <div class="hero-grid">
-          <div class="gauge-card">
-            <div class="gauge-wrap">
-              <svg viewBox="0 0 120 120" aria-hidden="true">
-                <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="11" />
-                <circle id="aqi-arc" cx="60" cy="60" r="50" fill="none" stroke="#ef4444" stroke-width="11"
-                  stroke-dasharray="314" stroke-dashoffset="110" stroke-linecap="round" style="transition: stroke-dashoffset 0.6s ease, stroke 0.4s ease;" />
-              </svg>
-              <div class="gauge-center">
-                <span class="gauge-num" id="aqi-value">--</span>
-                <span class="gauge-lbl">US AQI</span>
-              </div>
-            </div>
-            <div id="aqi-level-text" style="font-size:0.82rem; font-weight:700; margin-top:0.5rem; color:#fca5a5;">Loading...</div>
-          </div>
-
-          <div class="telemetry-card">
-            <div class="city-header">
-              <div>
-                <h2 id="location-title">New Delhi, India</h2>
-                <p id="health-advisory" style="font-size:0.86rem; color:var(--text-sub); margin-top:0.2rem;">
-                  Analyzing real-time particulate density and winter boundary-layer conditions...
-                </p>
-              </div>
-              <span class="severity-tag" id="severity-badge">Winter Smog Watch</span>
-            </div>
-
-            <div class="pollutant-strip" aria-label="Live Pollutant Breakdown">
-              <div class="pol-box"><span>PM2.5</span><strong id="pm25-val">--</strong></div>
-              <div class="pol-box"><span>PM10</span><strong id="pm10-val">--</strong></div>
-              <div class="pol-box"><span>NO₂</span><strong id="no2-val">--</strong></div>
-              <div class="pol-box"><span>O₃</span><strong id="o3-val">--</strong></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Quantified Impact KPIs -->
-        <div class="kpi-grid" aria-label="Quantified Weekly Household Impact">
-          <div class="kpi">
-            <div class="kpi-val" id="co2-saved">18.4 kg</div>
-            <div class="kpi-lbl">CO₂e Emissions Avoided / Wk</div>
-            <div class="bar-track"><div class="bar-fill" id="co2-bar" style="width:62%;"></div></div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-val" id="pm-exposure">-48%</div>
-            <div class="kpi-lbl">Indoor PM2.5 Inhalation Cut</div>
-            <div class="bar-track"><div class="bar-fill" id="pm-bar" style="width:70%;"></div></div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-val" id="health-score">+42 pts</div>
-            <div class="kpi-lbl">Respiratory Protection Index</div>
-            <div class="bar-track"><div class="bar-fill" id="safety-bar" style="width:76%;"></div></div>
-          </div>
-        </div>
-
-        <!-- Category Tabs -->
-        <div class="tabs" role="tablist" aria-label="Action Plan Categories">
-          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="lowEmissionRoutines">Low-Emission Routines</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="indoorAirHacks">Indoor Air Hacks</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sustainableAlternatives">Sustainable Swaps</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="communityAction">Community Multiplier</button>
-        </div>
-
-        <div id="action-cards" class="action-list"></div>
-
-        <div class="toolbar">
-          <span id="habit-progress">Action Tracker: 0 of 10 daily habits completed</span>
-          <div style="display:flex; gap:0.5rem;">
-            <button type="button" class="btn-ghost" id="copy-btn">Copy Full Report</button>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer>
-      AeroCare AI &bull; Real-Time Data via Open-Meteo &amp; Google Gemini GenAI &bull;
-      <a href="tests.html">Run Automated Unit &amp; Security Tests</a>
-    </footer>
-  </div>
-
-  <script>
-    /**
-     * AeroCare AI — Core Intelligence & Telemetry Module
-     * Security: Zero hardcoded credentials, strict DOM sanitization, CSP-safe rendering.
-     */
-    const AeroCare = (() => {
-      function sanitizeText(str) {
-        const div = document.createElement('div');
-        div.textContent = String(str ?? '');
-        return div.innerHTML;
-      }
-
-      function classifyAQI(usAqi) {
-        if (usAqi <= 50) return { label: 'Good — Clean Air Window', advisory: 'Ideal window for outdoor exercise and natural cross-ventilation.', color: '#10b981', level: 'low' };
-        if (usAqi <= 100) return { label: 'Moderate — Mild Haze', advisory: 'Acceptable for most; sensitive individuals should limit prolonged roadside exertion.', color: '#f59e0b', level: 'moderate' };
-        if (usAqi <= 150) return { label: 'Unhealthy for Sensitive Groups', advisory: 'Children, seniors, and asthma patients should wear N95 masks outdoors.', color: '#f97316', level: 'high' };
-        if (usAqi <= 200) return { label: 'Unhealthy — Winter Smog Alert', advisory: 'Thermal inversion trapping PM2.5. Keep windows sealed during morning/evening peaks.', color: '#ef4444', level: 'severe' };
-        return { label: 'Very Unhealthy / Severe Smog', advisory: 'Hazardous particulate levels. Run indoor air filtration continuously and avoid outdoor exertion.', color: '#dc2626', level: 'hazardous' };
-      }
-
-      function calculateImpactMetrics(commute, homeSetup, aqiLevel, carFreeDays = 3, filterHours = 8) {
-        let baseCo2 = commute.includes('Petrol') ? 7.5 : commute.includes('Public') ? 4.0 : 2.5;
-        const co2 = baseCo2 + (carFreeDays * 2.4);
-
-        let pmDrop = 18 + Math.round(filterHours * 1.6);
-        if (homeSetup.includes('Solid') || homeSetup.includes('LPG')) pmDrop += 10;
-        if (aqiLevel === 'severe' || aqiLevel === 'hazardous') pmDrop += 8;
-        pmDrop = Math.min(pmDrop, 72);
-
-        const safety = Math.min(95, 20 + (carFreeDays * 3) + Math.round(filterHours * 1.4));
-
-        return {
-          co2Weekly: `${co2.toFixed(1)} kg`,
-          co2Pct: Math.min(100, Math.round((co2 / 30) * 100)),
-          pmReduction: `-${pmDrop}%`,
-          pmPct: pmDrop,
-          safetyGain: `+${safety} pts`,
-          safetyPct: safety
-        };
-      }
-
-      async function fetchLiveAirQuality(cityName) {
-        const cleanCity = encodeURIComponent(cityName.trim());
-        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${cleanCity}&count=1&language=en&format=json`);
-        if (!geoRes.ok) throw new Error('Geocoding API unavailable');
-        const geoData = await geoRes.json();
-
-        if (!geoData.results || geoData.results.length === 0) {
-          return { name: cityName, country: 'Urban Region', usAqi: 186, pm25: 104.2, pm10: 158.0, no2: 46.5, o3: 38.0, simulated: true };
-        }
-
-        const place = geoData.results[0];
-        const aqRes = await fetch(
-          `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${place.latitude}&longitude=${place.longitude}&current=us_aqi,pm10,pm2_5,nitrogen_dioxide,ozone`
-        );
-        if (!aqRes.ok) throw new Error('Air quality telemetry unavailable');
-        const aqData = await aqRes.json();
-        const cur = aqData.current || {};
-
-        return {
-          name: place.name,
-          country: place.country || '',
-          usAqi: Math.round(cur.us_aqi ?? 155),
-          pm25: Number((cur.pm2_5 ?? 72.0).toFixed(1)),
-          pm10: Number((cur.pm10 ?? 118.0).toFixed(1)),
-          no2: Number((cur.nitrogen_dioxide ?? 34.2).toFixed(1)),
-          o3: Number((cur.ozone ?? 41.0).toFixed(1)),
-          simulated: false
-        };
-      }
-
-      function buildPrompt(profile, aq) {
-        return `You are an expert Urban Environmental Health & Sustainability Advisor.
-Generate a highly practical, empathetic, location-tailored winter smog & low-emission action plan in valid JSON ONLY (no markdown fences) matching this exact schema:
-{
-  "lowEmissionRoutines": [{"action": "...", "impact": "..."}],
-  "indoorAirHacks": [{"action": "...", "impact": "..."}],
-  "sustainableAlternatives": [{"action": "...", "impact": "..."}],
-  "communityAction": [{"action": "...", "impact": "..."}]
-}
-Provide 3 actionable items per category (and 2 for communityAction). Keep each action crisp (1-2 sentences) and quantify every "impact" clearly (e.g., % PM2.5 drop, kg CO2 saved/week, respiratory benefit).
-Context:
-- Location: ${aq.name}, ${aq.country} (Live US AQI: ${aq.usAqi}, PM2.5: ${aq.pm25} µg/m³, PM10: ${aq.pm10} µg/m³, NO2: ${aq.no2} µg/m³)
-- Household: ${profile.household}
-- Mobility: ${profile.commute}
-- Cooking/Heating: ${profile.homeSetup}`;
-      }
-
-      async function callGeminiAPI(apiKey, promptText) {
-        const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
-        let lastErr = null;
-        for (const model of models) {
-          try {
-            const res = await fetch(
-              `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-              {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey.trim() },
-                body: JSON.stringify({
-                  contents: [{ parts: [{ text: promptText }] }],
-                  generationConfig: { temperature: 0.4, responseMimeType: 'application/json' }
-                })
-              }
-            );
-            if (!res.ok) throw new Error(`${model} HTTP ${res.status}`);
-            const data = await res.json();
-            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (!rawText) throw new Error('Empty Gemini response');
-            const parsed = JSON.parse(rawText);
-            if (parsed.communityAction && !Array.isArray(parsed.communityAction)) {
-              parsed.communityAction = [parsed.communityAction];
-            }
-            return { plan: parsed, engine: `Google Gemini (${model})` };
-          } catch (err) {
-            lastErr = err;
-          }
-        }
-        throw lastErr;
-      }
-
-      function generateOfflineFallbackPlan(profile, aq) {
-        const severe = aq.usAqi > 130;
-        return {
-          engine: 'AeroCare Smart Engine (Add Gemini Key for Live LLM)',
-          plan: {
-            lowEmissionRoutines: [
-              {
-                action: severe
-                  ? `Reschedule outdoor walks and errands in ${aq.name} to 1:30 PM–4:00 PM when solar warming breaks winter thermal inversion.`
-                  : `Batch daily errands into a single midday route and switch off vehicle engines at signals exceeding 15 seconds.`,
-                impact: 'Reduces personal PM2.5 dose by ~36% & cuts 1.9 kg CO₂/wk'
-              },
-              {
-                action: `Replace solo ${profile.commute.toLowerCase()} trips 3 days/week with metro transit, carpooling, or remote study/work blocks.`,
-                impact: 'Eliminates ~7.2 kg tailpipe CO₂ & 4.8 g NOx weekly'
-              },
-              {
-                action: `Pre-soak grains/lentils and cook with pressure lids during stagnant evening hours to minimize stove burn duration.`,
-                impact: 'Cuts kitchen fuel burn & indoor NO₂ spikes by ~28%'
-              }
-            ],
-            indoorAirHacks: [
-              {
-                action: `Seal window and door under-gaps with damp towels or weather-stripping after 6:00 PM when ${aq.name} smog density peaks.`,
-                impact: 'Blocks up to 48% of overnight outdoor PM2.5 infiltration'
-              },
-              {
-                action: `Use wet microfiber mopping instead of dry broom sweeping and run exhaust fans 10 minutes post-cooking.`,
-                impact: 'Prevents resuspension of 62% settled coarse PM10 dust'
-              },
-              {
-                action: `Run a HEPA purifier or DIY MERV-13 box-fan cube in bedrooms 60 minutes before sleep to create a clean-air recovery zone.`,
-                impact: 'Drops bedroom particulate concentration by 55–70%'
-              }
-            ],
-            sustainableAlternatives: [
-              {
-                action: `Replace incense sticks, mosquito coils, and paraffin candles with electric ultrasonic diffusers or natural neem oil vaporizers.`,
-                impact: 'Removes a primary indoor ultrafine PM2.5 & VOC trigger'
-              },
-              {
-                action: `Compost dry winter leaves and organic waste in aerated neighborhood bins instead of open backyard burning.`,
-                impact: 'Prevents ~14 kg of toxic black-carbon smoke per household/mo'
-              },
-              {
-                action: `Switch from open-coil space heaters to thermostat-regulated oil radiators to preserve indoor humidity and airway defense.`,
-                impact: 'Lowers peak power draw by ~20% while protecting lung mucosa'
-              }
-            ],
-            communityAction: [
-              {
-                action: `Broadcast daily ${aq.name} AQI windows (${aq.usAqi} US AQI) in your apartment/college chat to coordinate shared morning commutes.`,
-                impact: 'Removes 4–6 peak-hour vehicles per block, cutting local street PM2.5'
-              },
-              {
-                action: `Advocate for a strict no-idling drop-off zone at local schools and society gates during winter mornings.`,
-                impact: 'Protects children from concentrated exhaust plumes at breathing height'
-              }
-            ]
-          }
-        };
-      }
-
-      return { sanitizeText, classifyAQI, calculateImpactMetrics, fetchLiveAirQuality, buildPrompt, callGeminiAPI, generateOfflineFallbackPlan };
-    })();
-
-    // Dashboard State & Interactive Controller
-    const state = {
-      currentTab: 'lowEmissionRoutines',
-      currentAq: { name: 'New Delhi', country: 'India', usAqi: 186, pm25: 104.2, pm10: 158.0, no2: 46.5, o3: 38.0 },
-      currentPlan: null,
-      completedIds: new Set()
-    };
-
-    function updateSimulatorKPIs() {
-      const commute = document.getElementById('commute').value;
-      const homeSetup = document.getElementById('homeSetup').value;
-      const carFreeDays = Number(document.getElementById('carFreeDays').value);
-      const filterHours = Number(document.getElementById('filterHours').value);
-
-      document.getElementById('carFreeVal').textContent = `${carFreeDays} day${carFreeDays === 1 ? '' : 's'}`;
-      document.getElementById('filterVal').textContent = `${filterHours} hr${filterHours === 1 ? '' : 's'}`;
-
-      const meta = AeroCare.classifyAQI(state.currentAq.usAqi);
-      const kpi = AeroCare.calculateImpactMetrics(commute, homeSetup, meta.level, carFreeDays, filterHours);
-
-      document.getElementById('co2-saved').textContent = kpi.co2Weekly;
-      document.getElementById('co2-bar').style.width = `${kpi.co2Pct}%`;
-      document.getElementById('pm-exposure').textContent = kpi.pmReduction;
-      document.getElementById('pm-bar').style.width = `${kpi.pmPct}%`;
-      document.getElementById('health-score').textContent = kpi.safetyGain;
-      document.getElementById('safety-bar').style.width = `${kpi.safetyPct}%`;
-    }
-
-    function renderActionCards() {
-      const container = document.getElementById('action-cards');
-      if (!state.currentPlan) return;
-      const items = state.currentPlan[state.currentTab] || [];
-      const s = AeroCare.sanitizeText;
-
-      container.innerHTML = items.map((item, idx) => {
-        const id = `${state.currentTab}-${idx}`;
-        const checked = state.completedIds.has(id);
-        return `
-          <div class="action-card ${checked ? 'done' : ''}">
-            <input type="checkbox" class="action-check" id="chk-${id}" data-id="${id}" ${checked ? 'checked' : ''} aria-label="Mark action completed" />
-            <div>
-              <label for="chk-${id}" class="action-text" style="font-weight:500; cursor:pointer;">${s(item.action)}</label>
-              <span class="impact-badge">Direct Impact: ${s(item.impact)}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      const totalItems = Object.values(state.currentPlan).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
-      document.getElementById('habit-progress').textContent = `Action Tracker: ${state.completedIds.size} of ${totalItems} daily habits activated`;
-    }
-
-    async function runAnalysis() {
-      const city = document.getElementById('city').value.trim();
-      const household = document.getElementById('household').value;
-      const commute = document.getElementById('commute').value;
-      const homeSetup = document.getElementById('homeSetup').value;
-      const apiKey = document.getElementById('apiKey').value.trim();
-
-      const btn = document.getElementById('generate-btn');
-      const statusEl = document.getElementById('status-msg');
-      if (!city) { statusEl.textContent = 'Please enter a valid city name.'; return; }
-
-      btn.disabled = true;
-      btn.textContent = 'Synthesizing Live AQI & Gemini Plan...';
-      statusEl.textContent = `Fetching atmospheric telemetry for ${city}...`;
-
-      try {
-        const aq = await AeroCare.fetchLiveAirQuality(city);
-        state.currentAq = aq;
-        const meta = AeroCare.classifyAQI(aq.usAqi);
-        const profile = { city, household, commute, homeSetup };
-
-        let result;
-        if (apiKey) {
-          document.getElementById('ai-status-pill').textContent = 'Calling Gemini 3.8 Flash...';
-          try {
-            const prompt = AeroCare.buildPrompt(profile, aq);
-            result = await AeroCare.callGeminiAPI(apiKey, prompt);
-            document.getElementById('ai-status-pill').textContent = 'Gemini GenAI Active';
-          } catch (err) {
-            result = AeroCare.generateOfflineFallbackPlan(profile, aq);
-            result.engine += ' (Fallback)';
-            document.getElementById('ai-status-pill').textContent = 'Smart Fallback Mode';
-          }
-        } else {
-          result = AeroCare.generateOfflineFallbackPlan(profile, aq);
-        }
-
-        state.currentPlan = result.plan;
-        state.completedIds.clear();
-
-        // Update SVG Radial Gauge (circumference = 314)
-        const clamped = Math.min(300, Math.max(10, aq.usAqi));
-        const offset = 314 - (clamped / 300) * 314;
-        const arc = document.getElementById('aqi-arc');
-        arc.style.strokeDashoffset = offset;
-        arc.style.stroke = meta.color;
-
-        const aqiVal = document.getElementById('aqi-value');
-        aqiVal.textContent = aq.usAqi;
-        aqiVal.style.color = meta.color;
-
-        document.getElementById('aqi-level-text').textContent = meta.level.toUpperCase() + ' RISK';
-        document.getElementById('aqi-level-text').style.color = meta.color;
-        document.getElementById('location-title').textContent = `${aq.name}${aq.country ? ', ' + aq.country : ''}`;
-        document.getElementById('health-advisory').textContent = meta.advisory;
-        document.getElementById('severity-badge').textContent = meta.label;
-        document.getElementById('severity-badge').style.color = meta.color;
-        document.getElementById('severity-badge').style.borderColor = meta.color;
-
-        document.getElementById('pm25-val').textContent = `${aq.pm25} µg`;
-        document.getElementById('pm10-val').textContent = `${aq.pm10} µg`;
-        document.getElementById('no2-val').textContent = `${aq.no2} µg`;
-        document.getElementById('o3-val').textContent = `${aq.o3} µg`;
-        document.getElementById('engine-label').textContent = result.engine;
-
-        updateSimulatorKPIs();
-        renderActionCards();
-        statusEl.textContent = '';
-      } catch (err) {
-        statusEl.textContent = `Notice: ${err.message}`;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Synthesize AI Smog Action Plan';
-      }
-    }
-
-    // Event Listeners
-    document.getElementById('advisor-form').addEventListener('submit', (e) => { e.preventDefault(); runAnalysis(); });
-    document.getElementById('carFreeDays').addEventListener('input', updateSimulatorKPIs);
-    document.getElementById('filterHours').addEventListener('input', updateSimulatorKPIs);
-
-    document.querySelectorAll('.chip').forEach(chip => {
-      chip.addEventListener('click', () => {
-        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-        chip.classList.add('active');
-        document.getElementById('city').value = chip.dataset.city;
-        runAnalysis();
-      });
-    });
-
-    document.querySelectorAll('.tab-btn').forEach(tab => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
-        tab.classList.add('active');
-        tab.setAttribute('aria-selected', 'true');
-        state.currentTab = tab.dataset.tab;
-        renderActionCards();
-      });
-    });
-
-    document.getElementById('action-cards').addEventListener('change', (e) => {
-      if (e.target.classList.contains('action-check')) {
-        const id = e.target.dataset.id;
-        if (e.target.checked) state.completedIds.add(id);
-        else state.completedIds.delete(id);
-        renderActionCards();
-      }
-    });
-
-    document.getElementById('copy-btn').addEventListener('click', () => {
-      if (!state.currentPlan) return;
-      const summary = `AeroCare AI Report — ${state.currentAq.name} (US AQI ${state.currentAq.usAqi})\n` +
-        Object.entries(state.currentPlan).map(([k, list]) =>
-          `\n[${k.toUpperCase()}]\n` + list.map(i => `- ${i.action} (${i.impact})`).join('\n')
-        ).join('\n');
-      navigator.clipboard.writeText(summary);
-      const btn = document.getElementById('copy-btn');
-      btn.textContent = 'Copied to Clipboard!';
-      setTimeout(() => { btn.textContent = 'Copy Full Report'; }, 2000);
-    });
-
-    // Auto-load live telemetry on first open so dashboard looks alive immediately
-    window.addEventListener('DOMContentLoaded', runAnalysis);
-    if (typeof window !== 'undefined') window.AeroCare = AeroCare;
-  </script>
-</body>
-</html>
+      background:
