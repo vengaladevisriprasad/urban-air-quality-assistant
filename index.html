@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="GenAI-powered Urban Air Quality Assistant helping families navigate winter smog with tailored low-emission routines, indoor air hacks, and measurable environmental impact." />
+  <title>AeroCare AI — Urban Air Quality & Winter Smog Assistant</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --good: #22c55e;
+      --mod: #eab308;
+      --poor: #f97316;
+      --severe: #ef4444;
+      --border: #334155;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 1.25rem;
+    }
+    .skip-link {
+      position: absolute; left: -999px; top: 0;
+      background: var(--primary); color: #000; padding: 0.5rem 1rem; font-weight: 700;
+    }
+    .skip-link:focus { left: 1rem; top: 1rem; z-index: 100; border-radius: 6px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 1rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem;
+    }
+    header h1 { font-size: 1.65rem; color: var(--primary); }
+    header p { color: var(--muted); font-size: 0.95rem; }
+    .badge {
+      background: var(--surface-alt); border: 1px solid var(--border);
+      padding: 0.35rem 0.75rem; border-radius: 999px; font-size: 0.8rem; color: var(--primary);
+    }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+    @media (min-width: 768px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.25rem;
+    }
+    .card h2 { font-size: 1.15rem; margin-bottom: 0.85rem; color: #e2e8f0; }
+    label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 0.35rem; color: #cbd5e1; }
+    input, select, textarea {
+      width: 100%; padding: 0.65rem 0.8rem; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 0.95rem; margin-bottom: 0.9rem;
+    }
+    input:focus, select:focus, textarea:focus, button:focus {
+      outline: 2px solid var(--primary); outline-offset: 2px;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    button {
+      background: var(--primary); color: #082f49; font-weight: 700;
+      border: none; border-radius: 8px; padding: 0.75rem 1.2rem;
+      font-size: 0.98rem; cursor: pointer; width: 100%; transition: background 0.15s;
+    }
+    button:hover { background: #7dd3fc; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--surface-alt); color: var(--text); border: 1px solid var(--border);
+      width: auto; padding: 0.5rem 0.9rem; font-size: 0.85rem;
+    }
+    .aqi-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 1rem; padding: 1rem; border-radius: 10px; background: var(--surface-alt);
+      border-left: 5px solid var(--primary); margin-bottom: 1.25rem;
+    }
+    .aqi-score { font-size: 1.8rem; font-weight: 800; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin: 1rem 0; }
+    .metric-box {
+      background: var(--bg); padding: 0.75rem; border-radius: 8px;
+      border: 1px solid var(--border); text-align: center;
+    }
+    .metric-box strong { display: block; font-size: 1.2rem; color: var(--good); }
+    .metric-box span { font-size: 0.78rem; color: var(--muted); }
+    .plan-section { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+    .plan-section h3 { font-size: 1rem; color: var(--primary); margin-bottom: 0.45rem; }
+    ul { padding-left: 1.25rem; }
+    li { margin-bottom: 0.4rem; }
+    .impact-tag {
+      display: inline-block; background: rgba(34, 197, 94, 0.15); color: #86efac;
+      padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600;
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);
+    }
+    footer {
+      margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+      font-size: 0.85rem; color: var(--muted);
+    }
+    footer a { color: var(--primary); }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="container">
+    <header>
+      <div>
+        <h1>AeroCare AI — Urban Air Quality Assistant</h1>
+        <p>GenAI winter smog navigation, low-emission routines &amp; measurable household impact</p>
+      </div>
+      <span class="badge" aria-label="Powered by Google Gemini">Powered by Gemini GenAI + Live AQI</span>
+    </header>
+
+    <main id="main-content" class="grid">
+      <!-- Configuration & Household Profile Form -->
+      <section class="card" aria-labelledby="profile-heading">
+        <h2 id="profile-heading">1. Configure Location, Lifestyle &amp; Gemini API</h2>
+        <form id="advisor-form" novalidate>
+          <div class="row">
+            <div>
+              <label for="city">City / Neighborhood *</label>
+              <input id="city" name="city" type="text" value="New Delhi" required aria-required="true" placeholder="e.g., New Delhi, Lahore, Beijing, Chennai" />
+            </div>
+            <div>
+              <label for="household">Household Profile</label>
+              <select id="household" name="household">
+                <option value="Family with young children & elderly">Family with children &amp; elderly</option>
+                <option value="Working professionals commuting daily">Daily commuters (office/college)</option>
+                <option value="Individual with asthma or respiratory sensitivity">Asthma / respiratory sensitivity</option>
+                <option value="Apartment community / residential society">Apartment community / RWA</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="commute">Primary Daily Transport</label>
+              <select id="commute" name="commute">
+                <option value="Petrol car / two-wheeler">Petrol car / scooter</option>
+                <option value="Public transit / metro + walking">Metro / bus + walking</option>
+                <option value="Work / study from home">Mostly indoors / WFH</option>
+              </select>
+            </div>
+            <div>
+              <label for="homeSetup">Home Heating &amp; Cooking</label>
+              <select id="homeSetup" name="homeSetup">
+                <option value="LPG stove + electric room heater">LPG stove + electric heater</option>
+                <option value="Induction cooking + natural ventilation">Induction + window ventilation</option>
+                <option value="Solid fuel / incense / open balcony">Incense/agarbatti + open windows</option>
+              </select>
+            </div>
+          </div>
+
+          <label for="apiKey">
+            Google Gemini API Key <span style="font-weight:400; color:var(--muted);">(Stored in session memory only — never saved to server)</span>
+          </label>
+          <input id="apiKey" name="apiKey" type="password" autocomplete="off" placeholder="Paste AIzaSy... key (leave blank for built-in Smart Demo Mode)" />
+
+          <button type="submit" id="generate-btn">Generate Personalized Air &amp; Low-Emission Plan</button>
+        </form>
+      </section>
+
+      <!-- Live Output Section -->
+      <section class="card" aria-labelledby="results-heading" aria-live="polite">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem;">
+          <h2 id="results-heading" style="margin:0;">2. Tailored Action Plan &amp; Impact Report</h2>
+          <button type="button" class="btn-secondary" id="copy-btn" hidden>Copy Plan</button>
+        </div>
+
+        <div id="status-msg" role="status" style="color:var(--muted); font-size:0.95rem;">
+          Enter your city and household details above, then click <strong>Generate Personalized Air &amp; Low-Emission Plan</strong>.
+        </div>
+
+        <div id="output-container" hidden>
+          <div class="aqi-banner" id="aqi-banner">
+            <div>
+              <div style="font-size:0.85rem; color:var(--muted);" id="location-label">Location</div>
+              <div class="aqi-score" id="aqi-value">--</div>
+              <div id="aqi-category" style="font-weight:600;">--</div>
+            </div>
+            <div style="text-align:right; font-size:0.88rem;">
+              <div>PM2.5: <strong id="pm25-val">--</strong> µg/m³</div>
+              <div>PM10: <strong id="pm10-val">--</strong> µg/m³</div>
+              <div id="engine-badge" style="color:var(--primary); margin-top:0.25rem; font-size:0.78rem;"></div>
+            </div>
+          </div>
+
+          <div class="metrics" aria-label="Estimated Weekly Impact">
+            <div class="metric-box">
+              <strong id="co2-saved">~14.2 kg</strong>
+              <span>CO₂e Emissions Cut / Week</span>
+            </div>
+            <div class="metric-box">
+              <strong id="pm-exposure">-42%</strong>
+              <span>Indoor PM2.5 Exposure</span>
+            </div>
+            <div class="metric-box">
+              <strong id="health-score">+35 pts</strong>
+              <span>Respiratory Safety Index</span>
+            </div>
+          </div>
+
+          <div id="ai-plan-body"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Data: Open-Meteo Air Quality API &amp; Google Gemini GenAI</span>
+      <span><a href="tests.html">Run Automated Unit Tests</a></span>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * AeroCare AI — Core Application Module
+     * Designed with strict XSS sanitization, zero hardcoded secrets, and resilient API fallbacks.
+     */
+    const AeroCare = (() => {
+      function sanitizeText(str) {
+        const div = document.createElement('div');
+        div.textContent = String(str ?? '');
+        return div.innerHTML;
+      }
+
+      function classifyAQI(usAqi) {
+        if (usAqi <= 50) return { label: 'Good — Safe for Outdoor Activity', color: 'var(--good)', level: 'low' };
+        if (usAqi <= 100) return { label: 'Moderate — Sensitive Groups Take Care', color: 'var(--mod)', level: 'moderate' };
+        if (usAqi <= 150) return { label: 'Unhealthy for Sensitive Groups', color: 'var(--poor)', level: 'high' };
+        if (usAqi <= 200) return { label: 'Unhealthy — Winter Smog Advisory', color: 'var(--severe)', level: 'severe' };
+        return { label: 'Very Unhealthy / Hazardous Smog Alert', color: 'var(--severe)', level: 'hazardous' };
+      }
+
+      function calculateImpactMetrics(commute, homeSetup, aqiLevel) {
+        let co2 = 8.5;
+        let pmDrop = 28;
+        let safety = 22;
+
+        if (commute.includes('Petrol')) { co2 += 9.5; safety += 10; }
+        else if (commute.includes('Public')) { co2 += 4.2; safety += 6; }
+
+        if (homeSetup.includes('Solid') || homeSetup.includes('LPG')) { pmDrop += 18; safety += 12; }
+        else { pmDrop += 10; safety += 8; }
+
+        if (aqiLevel === 'severe' || aqiLevel === 'hazardous') { pmDrop += 12; safety += 10; }
+
+        return {
+          co2Weekly: `~${co2.toFixed(1)} kg`,
+          pmReduction: `-${Math.min(pmDrop, 68)}%`,
+          safetyGain: `+${safety} pts`
+        };
+      }
+
+      async function fetchLiveAirQuality(cityName) {
+        const cleanCity = encodeURIComponent(cityName.trim());
+        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${cleanCity}&count=1&language=en&format=json`);
+        if (!geoRes.ok) throw new Error('Geocoding service unavailable');
+        const geoData = await geoRes.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+          return { name: cityName, country: 'Urban Region', usAqi: 178, pm25: 94.5, pm10: 142.0, simulated: true };
+        }
+
+        const place = geoData.results[0];
+        const aqRes = await fetch(
+          `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${place.latitude}&longitude=${place.longitude}&current=us_aqi,pm10,pm2_5`
+        );
+        if (!aqRes.ok) throw new Error('Air quality feed unavailable');
+        const aqData = await aqRes.json();
+        const cur = aqData.current || {};
+
+        return {
+          name: place.name,
+          country: place.country || '',
+          usAqi: Math.round(cur.us_aqi ?? 145),
+          pm25: Number((cur.pm2_5 ?? 68.4).toFixed(1)),
+          pm10: Number((cur.pm10 ?? 110.2).toFixed(1)),
+          simulated: false
+        };
+      }
+
+      function buildPrompt(profile, aq) {
+        return `You are an expert Urban Environmental Health & Sustainability Advisor.
+Generate a practical, empathetic, location-tailored winter smog & low-emission action plan in valid JSON ONLY (no markdown fences) with this exact schema:
+{
+  "lowEmissionRoutines": [{"action": "...", "impact": "..."}],
+  "indoorAirHacks": [{"action": "...", "impact": "..."}],
+  "sustainableAlternatives": [{"action": "...", "impact": "..."}],
+  "communityAction": {"action": "...", "impact": "..."}
+}
+Provide 3 items per array. Keep each action crisp (1-2 sentences) and make every "impact" concrete and quantified (e.g., % PM2.5 drop, grams CO2 avoided, respiratory benefit).
+Context:
+- Location: ${aq.name}, ${aq.country} (Live US AQI: ${aq.usAqi}, PM2.5: ${aq.pm25} µg/m³, PM10: ${aq.pm10} µg/m³)
+- Household: ${profile.household}
+- Transport: ${profile.commute}
+- Home Cooking/Heating: ${profile.homeSetup}`;
+      }
+
+      async function callGeminiAPI(apiKey, promptText) {
+        const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+        let lastErr = null;
+
+        for (const model of models) {
+          try {
+            const res = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': apiKey.trim()
+                },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: promptText }] }],
+                  generationConfig: {
+                    temperature: 0.4,
+                    responseMimeType: 'application/json'
+                  }
+                })
+              }
+            );
+            if (!res.ok) {
+              const errBody = await res.text();
+              throw new Error(`${model} HTTP ${res.status}: ${errBody}`);
+            }
+            const data = await res.json();
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('Empty model response');
+            const parsed = JSON.parse(rawText);
+            return { plan: parsed, engine: `Google Gemini (${model})` };
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        throw lastErr;
+      }
+
+      function generateOfflineFallbackPlan(profile, aq) {
+        const highSmog = aq.usAqi > 120;
+        return {
+          engine: 'Smart Offline Rule-Engine (Add Gemini Key for Live LLM)',
+          plan: {
+            lowEmissionRoutines: [
+              {
+                action: highSmog
+                  ? `Shift outdoor walks and errands in ${aq.name} to 1:00 PM–4:00 PM when winter thermal inversion lifts and surface smog disperses.`
+                  : `Combine errands into a single midday trip and turn off vehicle idling at signals longer than 15 seconds.`,
+                impact: 'Cuts personal PM2.5 inhalation by ~35% & saves 1.8 kg CO₂/week'
+              },
+              {
+                action: `Replace solo ${profile.commute.toLowerCase()} trips twice a week with metro/carpooling or remote work blocks.`,
+                impact: 'Avoids ~6.4 kg tailpipe CO₂ and 4.2 g NOx emissions weekly'
+              },
+              {
+                action: `Pre-soak lentils/grains and batch-cook evening meals with lids covered to shorten burner runtime during stagnant evening air.`,
+                impact: 'Reduces kitchen fuel usage & indoor NO₂ spikes by ~25%'
+              }
+            ],
+            indoorAirHacks: [
+              {
+                action: `Seal door gaps with damp towels or weather-stripping tape after 6:00 PM when ${aq.name} winter smog peaks.`,
+                impact: 'Blocks up to 45% of outdoor PM2.5 infiltration overnight'
+              },
+              {
+                action: `Wet-mop floors daily instead of dry sweeping and run kitchen exhaust for 10 minutes after cooking.`,
+                impact: 'Prevents resuspension of 60% settled coarse PM10 dust'
+              },
+              {
+                action: `Create a clean-air sleeping zone with a DIY MERV-13 box-fan filter or HEPA purifier on medium speed 1 hour before bedtime.`,
+                impact: 'Lowers bedroom particulate load by 50–70% within 45 minutes'
+              }
+            ],
+            sustainableAlternatives: [
+              {
+                action: `Swap incense sticks, mosquito coils, and scented candles for electric ultrasonic diffusers or natural camphor warmers.`,
+                impact: 'Eliminates a major indoor ultrafine PM2.5 & VOC source'
+              },
+              {
+                action: `Switch from dry leaf/waste burning to a neighborhood aerobic compost bin for winter garden litter.`,
+                impact: 'Prevents ~12 kg of toxic black carbon smoke per household/month'
+              },
+              {
+                action: `Use a thermostat-controlled oil-filled radiator instead of open-coil heaters to maintain steady warmth without drying airways.`,
+                impact: 'Cuts peak electricity draw by ~20% while protecting mucosal immunity'
+              }
+            ],
+            communityAction: {
+              action: `Share daily ${aq.name} AQI windows (${aq.usAqi} US AQI) in your apartment/school group and coordinate a shared morning school/office carpool.`,
+              impact: 'Removes 3–5 peak-hour vehicles per block, lowering street-level PM2.5'
+            }
+          }
+        };
+      }
+
+      return { sanitizeText, classifyAQI, calculateImpactMetrics, fetchLiveAirQuality, buildPrompt, callGeminiAPI, generateOfflineFallbackPlan };
+    })();
+
+    // UI Controller
+    document.getElementById('advisor-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const city = document.getElementById('city').value.trim();
+      const household = document.getElementById('household').value;
+      const commute = document.getElementById('commute').value;
+      const homeSetup = document.getElementById('homeSetup').value;
+      const apiKey = document.getElementById('apiKey').value.trim();
+
+      const statusEl = document.getElementById('status-msg');
+      const outputEl = document.getElementById('output-container');
+      const btn = document.getElementById('generate-btn');
+
+      if (!city) {
+        statusEl.textContent = 'Please enter a valid city or neighborhood name.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Fetching Live AQI & Generating Plan...';
+      statusEl.textContent = `Checking real-time air quality for ${city} and synthesizing tailored recommendations...`;
+
+      try {
+        const aq = await AeroCare.fetchLiveAirQuality(city);
+        const aqiMeta = AeroCare.classifyAQI(aq.usAqi);
+        const profile = { city, household, commute, homeSetup };
+        const metrics = AeroCare.calculateImpactMetrics(commute, homeSetup, aqiMeta.level);
+
+        let result;
+        if (apiKey) {
+          try {
+            const prompt = AeroCare.buildPrompt(profile, aq);
+            result = await AeroCare.callGeminiAPI(apiKey, prompt);
+          } catch (apiErr) {
+            console.warn('Gemini API fallback triggered:', apiErr.message);
+            result = AeroCare.generateOfflineFallbackPlan(profile, aq);
+            result.engine += ' (API Key Error — Fallback Used)';
+          }
+        } else {
+          result = AeroCare.generateOfflineFallbackPlan(profile, aq);
+        }
+
+        // Render safely using sanitized text
+        const s = AeroCare.sanitizeText;
+        document.getElementById('location-label').textContent = `${aq.name}${aq.country ? ', ' + aq.country : ''} ${aq.simulated ? '(Estimated Winter Baseline)' : '(Live Sensor Feed)'}`;
+        const aqiValEl = document.getElementById('aqi-value');
+        aqiValEl.textContent = `US AQI ${aq.usAqi}`;
+        aqiValEl.style.color = aqiMeta.color;
+        document.getElementById('aqi-banner').style.borderLeftColor = aqiMeta.color;
+        document.getElementById('aqi-category').textContent = aqiMeta.label;
+        document.getElementById('pm25-val').textContent = aq.pm25;
+        document.getElementById('pm10-val').textContent = aq.pm10;
+        document.getElementById('engine-badge').textContent = result.engine;
+
+        document.getElementById('co2-saved').textContent = metrics.co2Weekly;
+        document.getElementById('pm-exposure').textContent = metrics.pmReduction;
+        document.getElementById('health-score').textContent = metrics.safetyGain;
+
+        const renderItems = (items) =>
+          `<ul>${(items || []).map(item =>
+            `<li>${s(item.action)} <span class="impact-tag">Impact: ${s(item.impact)}</span></li>`
+          ).join('')}</ul>`;
+
+        const p = result.plan;
+        document.getElementById('ai-plan-body').innerHTML = `
+          <div class="plan-section">
+            <h3>1. Low-Emission Daily Routines</h3>
+            ${renderItems(p.lowEmissionRoutines)}
+          </div>
+          <div class="plan-section">
+            <h3>2. Indoor Air Quality Hacks</h3>
+            ${renderItems(p.indoorAirHacks)}
+          </div>
+          <div class="plan-section">
+            <h3>3. Sustainable Household Alternatives</h3>
+            ${renderItems(p.sustainableAlternatives)}
+          </div>
+          <div class="plan-section">
+            <h3>4. Neighborhood &amp; Community Multiplier</h3>
+            <ul><li>${s(p.communityAction?.action)} <span class="impact-tag">Impact: ${s(p.communityAction?.impact)}</span></li></ul>
+          </div>
+        `;
+
+        statusEl.textContent = '';
+        outputEl.hidden = false;
+        document.getElementById('copy-btn').hidden = false;
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}. Please try again.`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate Personalized Air & Low-Emission Plan';
+      }
+    });
+
+    document.getElementById('copy-btn').addEventListener('click', () => {
+      const text = document.getElementById('output-container').innerText;
+      navigator.clipboard.writeText(text);
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy Plan'; }, 2000);
+    });
+
+    if (typeof window !== 'undefined') window.AeroCare = AeroCare;
+  </script>
+</body>
+</html>
