@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AeroCare AI — Unit & Security Test Suite</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; padding: 2rem; max-width: 800px; margin: auto; }
+    .pass { color: #22c55e; font-weight: 700; }
+    .fail { color: #ef4444; font-weight: 700; }
+    li { margin: 0.6rem 0; background: #1e293b; padding: 0.75rem 1rem; border-radius: 8px; }
+    a { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <h1>AeroCare AI — Automated Verification Suite</h1>
+  <p><a href="index.html">← Back to Application</a></p>
+  <ul id="results"></ul>
+  <iframe id="app-frame" src="index.html" style="display:none;" title="App Sandbox"></iframe>
+
+  <script>
+    const resultsEl = document.getElementById('results');
+    function assert(name, condition) {
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="${condition ? 'pass' : 'fail'}">[${condition ? 'PASS' : 'FAIL'}]</span> ${name}`;
+      resultsEl.appendChild(li);
+    }
+
+    document.getElementById('app-frame').addEventListener('load', () => {
+      const app = document.getElementById('app-frame').contentWindow.AeroCare;
+      assert('AeroCare module exports public API cleanly', Boolean(app));
+
+      // 1. Security / XSS Sanitization Test
+      const dirty = '<script>alert("xss")<\/script>';
+      const clean = app.sanitizeText(dirty);
+      assert('XSS sanitization escapes HTML script tags', !clean.includes('<script>') && clean.includes('&lt;script&gt;'));
+
+      // 2. AQI Classification Tests
+      assert('Classifies AQI 35 as Good (low)', app.classifyAQI(35).level === 'low');
+      assert('Classifies AQI 185 as Severe Winter Smog', app.classifyAQI(185).level === 'severe');
+
+      // 3. Impact Calculator Test
+      const impact = app.calculateImpactMetrics('Petrol car / two-wheeler', 'LPG stove + electric room heater', 'severe');
+      assert('Calculates positive CO2 savings for petrol commuters', parseFloat(impact.co2Weekly.replace('~', '')) > 15);
+      assert('Caps PM2.5 indoor reduction realistically (<= 68%)', parseInt(impact.pmReduction.replace(/[^0-9]/g, ''), 10) <= 68);
+
+      // 4. Prompt Construction & Fallback Plan Integrity
+      const prompt = app.buildPrompt({ household: 'Family', commute: 'Metro', homeSetup: 'Induction' }, { name: 'Delhi', country: 'India', usAqi: 210, pm25: 120, pm10: 180 });
+      assert('Prompt embeds live AQI telemetry and JSON schema instructions', prompt.includes('210') && prompt.includes('lowEmissionRoutines'));
+
+      const fallback = app.generateOfflineFallbackPlan({ commute: 'Metro' }, { name: 'Delhi', usAqi: 210 });
+      assert('Offline fallback returns all 4 required recommendation categories',
+        fallback.plan.lowEmissionRoutines.length === 3 &&
+        fallback.plan.indoorAirHacks.length === 3 &&
+        fallback.plan.sustainableAlternatives.length === 3 &&
+        Boolean(fallback.plan.communityAction)
+      );
+    });
+  </script>
+</body>
+</html>
