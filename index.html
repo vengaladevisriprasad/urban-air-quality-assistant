@@ -3,34 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="AeroCare 3D — Vibrant Spatial Urban Air Quality & Winter Smog Intelligence Platform with interactive 3D Earth heatmap, live telemetry, and Google Gemini GenAI." />
+  <meta name="description" content="AeroCare 3D — Spatial Urban Air Quality & Winter Smog Intelligence Platform with 3D Political World Globe, live telemetry, and Google Gemini GenAI." />
   <title>AeroCare 3D | Living Earth Air Intelligence</title>
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "topojson-client": "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm"
       }
     }
   </script>
   <style>
     :root {
-      --sky-top: #e0f2fe;
-      --sky-mid: #ecfdf5;
-      --sky-bot: #fefce8;
       --glass-white: rgba(255, 255, 255, 0.74);
-      --glass-card: rgba(255, 255, 255, 0.84);
-      --glass-border: rgba(255, 255, 255, 0.9);
+      --glass-border: rgba(255, 255, 255, 0.92);
       --text-ink: #0f172a;
       --text-muted: #475569;
       --emerald: #059669;
       --emerald-bright: #10b981;
-      --teal: #0d9488;
       --sky: #0284c7;
       --amber: #eab308;
       --crimson: #ef4444;
       --shadow-3d: 0 24px 50px -12px rgba(15, 118, 110, 0.18), 0 8px 20px -6px rgba(2, 132, 199, 0.12);
       --radius-xl: 24px;
-      --radius-lg: 16px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -45,7 +40,6 @@
       line-height: 1.5;
     }
 
-    /* Animated Aurora Nature Mesh Blobs */
     .aurora-bg {
       position: fixed;
       inset: 0;
@@ -69,7 +63,6 @@
       100% { transform: translate(45px, -35px) scale(1.12); }
     }
 
-    /* Fullscreen Interactive 3D Earth Canvas */
     #webgl-canvas {
       position: fixed;
       inset: 0;
@@ -87,7 +80,6 @@
     }
     .skip-link:focus { left: 1rem; top: 1rem; border-radius: 10px; }
 
-    /* Spatial 3D Perspective Stage */
     .spatial-shell {
       position: relative;
       z-index: 2;
@@ -98,7 +90,6 @@
       pointer-events: none;
     }
 
-    /* Floating Glassmorphic Topbar */
     .topbar {
       pointer-events: auto;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
@@ -126,19 +117,17 @@
     }
     .brand p { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
 
-    /* Earth Heatmap Legend & Camera Pills */
     .legend-bar { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; }
     .legend-pill {
       display: inline-flex; align-items: center; gap: 0.4rem;
       padding: 0.36rem 0.78rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
-      background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(15, 23, 42, 0.08);
+      background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(15, 23, 42, 0.08);
       box-shadow: 0 4px 12px rgba(0,0,0,0.05);
     }
     .dot-g { width: 10px; height: 10px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; }
     .dot-y { width: 10px; height: 10px; border-radius: 50%; background: #eab308; box-shadow: 0 0 8px #eab308; }
     .dot-r { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
 
-    /* 3-Column Floating Spatial Layout */
     .spatial-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -151,7 +140,6 @@
       }
     }
 
-    /* 3D Tilt Glass Cards */
     .card-3d {
       pointer-events: auto;
       background: var(--glass-white);
@@ -177,7 +165,7 @@
 
     .city-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.95rem; }
     .chip {
-      background: rgba(255, 255, 255, 0.85); border: 1.5px solid rgba(14, 165, 233, 0.25);
+      background: rgba(255, 255, 255, 0.88); border: 1.5px solid rgba(14, 165, 233, 0.25);
       color: var(--text-ink); padding: 0.32rem 0.72rem; border-radius: 999px;
       font-size: 0.76rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
       display: inline-flex; align-items: center; gap: 0.35rem;
@@ -210,7 +198,6 @@
     .btn-nature:hover { transform: translateY(-2px) scale(1.01); box-shadow: 0 16px 32px -6px rgba(2, 132, 199, 0.5); }
     .btn-nature:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
 
-    /* Interactive 3D Atmosphere Healing Sliders */
     .sim-panel {
       margin-top: 1.1rem; padding-top: 1rem; border-top: 1.5px dashed rgba(15, 23, 42, 0.12);
     }
@@ -227,10 +214,9 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.22);
     }
 
-    /* Center Open 3D Earth Viewport */
     .earth-viewport {
       display: flex; flex-direction: column; justify-content: space-between;
-      min-height: 570px; pointer-events: none;
+      min-height: 585px; pointer-events: none;
     }
     .earth-top-pill {
       pointer-events: auto;
@@ -252,8 +238,8 @@
       text-align: center; pointer-events: none;
     }
     .earth-hint span {
-      display: inline-block; background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(12px);
-      padding: 0.32rem 0.85rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      display: inline-block; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px);
+      padding: 0.34rem 0.9rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
       color: #0f172a; border: 1px solid #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.08);
     }
 
@@ -267,7 +253,7 @@
       display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.55rem; text-align: center;
     }
     .sensor-tile {
-      background: rgba(255, 255, 255, 0.88); border-radius: 14px; padding: 0.55rem 0.3rem;
+      background: rgba(255, 255, 255, 0.9); border-radius: 14px; padding: 0.55rem 0.3rem;
       border: 1px solid rgba(14, 165, 233, 0.16);
       transition: transform 0.2s;
     }
@@ -275,7 +261,6 @@
     .sensor-tile span { display: block; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
     .sensor-tile strong { font-size: 1.02rem; font-weight: 900; color: var(--text-ink); }
 
-    /* Right Panel: Vibrant Impact KPIs & Action Cards */
     .impact-trio {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-bottom: 0.95rem;
     }
@@ -306,7 +291,7 @@
     .cards-stack { display: grid; gap: 0.68rem; max-height: 365px; overflow-y: auto; padding-right: 0.2rem; }
     .act-card {
       display: flex; gap: 0.7rem; align-items: flex-start;
-      background: rgba(255, 255, 255, 0.9); border: 1.5px solid rgba(14, 165, 233, 0.18);
+      background: rgba(255, 255, 255, 0.92); border: 1.5px solid rgba(14, 165, 233, 0.18);
       border-radius: 14px; padding: 0.85rem; transition: transform 0.2s, border-color 0.2s;
     }
     .act-card:hover { transform: translateX(3px); border-color: var(--emerald-bright); }
@@ -328,24 +313,22 @@
 <body>
   <a href="#main-stage" class="skip-link">Skip to spatial dashboard</a>
 
-  <!-- Vibrant Nature Aurora Gradient Layer -->
   <div class="aurora-bg" aria-hidden="true">
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
     <div class="blob blob-3"></div>
   </div>
 
-  <!-- Fullscreen Interactive 3D Rotating Earth with Red/Yellow/Green Atmosphere Zones -->
-  <canvas id="webgl-canvas" aria-label="Interactive 3D Rotating Earth with Red, Yellow, and Green Air Quality Zones"></canvas>
+  <!-- Fullscreen Interactive 3D Political World Globe -->
+  <canvas id="webgl-canvas" aria-label="Interactive 3D Political World Globe showing Countries, Oceans, and Red, Yellow, and Green Air Quality Zones"></canvas>
 
   <div class="spatial-shell" id="main-stage">
-    <!-- Floating Luminous Topbar -->
     <header class="topbar">
       <div class="brand">
         <div class="leaf-orb" aria-hidden="true">🌍</div>
         <div>
           <h1>AeroCare 3D — Living Earth Air Intelligence</h1>
-          <p>Interactive 3D Atmospheric Earth Heatmap &bull; Open-Meteo Telemetry &bull; Google Gemini GenAI</p>
+          <p>Interactive 3D Political World Globe &bull; Open-Meteo Telemetry &bull; Google Gemini GenAI</p>
         </div>
       </div>
 
@@ -356,9 +339,7 @@
       </div>
     </header>
 
-    <!-- 3-Column Spatial Floating Cards -->
     <main class="spatial-grid">
-      <!-- Left 3D Card: Location, Gemini Key & Atmosphere Healing Simulator -->
       <aside class="card-3d tilt-card" aria-labelledby="ctrl-title">
         <span class="sec-tag" id="ctrl-title">01 // Global Location &amp; Profile</span>
 
@@ -402,7 +383,6 @@
           <button type="submit" class="btn-nature" id="generate-btn">✨ Synthesize Eco &amp; Air Action Plan</button>
         </form>
 
-        <!-- Interactive 3D Smog-to-Green Simulator -->
         <div class="sim-panel" aria-labelledby="sim-title">
           <span class="sec-tag" id="sim-title" style="margin-bottom:0.55rem;">02 // Interactive Impact Simulator</span>
           <div class="slider-head">
@@ -419,18 +399,17 @@
         </div>
       </aside>
 
-      <!-- Center Open 3D Earth Stage -->
-      <section class="earth-viewport" aria-label="Interactive 3D Earth Viewport">
+      <section class="earth-viewport" aria-label="Interactive 3D Political World Globe Viewport">
         <div class="earth-top-pill">
           <div>
             <h2 id="location-title">New Delhi, India</h2>
-            <p id="health-advisory">Rotating 3D Earth to live atmospheric coordinates...</p>
+            <p id="health-advisory">Rotating 3D World Globe to live atmospheric coordinates...</p>
           </div>
           <span class="aqi-badge" id="severity-badge">US AQI --</span>
         </div>
 
         <div class="earth-hint">
-          <span>🖱️ Drag anywhere on the 3D Earth to spin &bull; Glowing Red / Yellow / Green zones show live global AQI</span>
+          <span>🖱️ Drag anywhere on the 3D World Globe to spin &bull; Countries, Oceans &amp; Red / Yellow / Green AQI hotspots</span>
         </div>
 
         <div class="sensor-dock">
@@ -444,7 +423,6 @@
         </div>
       </section>
 
-      <!-- Right 3D Card: Quantified Eco Impact & Gemini Recommendations -->
       <section class="card-3d tilt-card" aria-labelledby="plan-title" aria-live="polite">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
           <span class="sec-tag" id="plan-title" style="margin:0;">03 // GenAI Action &amp; Impact</span>
@@ -668,9 +646,10 @@ Context:
     if (typeof window !== 'undefined') window.AeroCare = AeroCare;
   </script>
 
-  <!-- Three.js Interactive 3D Rotating Earth with Red / Yellow / Green Atmosphere Hotspots -->
+  <!-- Three.js Colorful Political World Map Globe (Countries, Borders, Oceans, Labels & Red/Yellow/Green AQI Zones) -->
   <script type="module">
     import * as THREE from 'three';
+    import { feature } from 'topojson-client';
 
     const canvas = document.getElementById('webgl-canvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -679,113 +658,207 @@ Context:
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 0.35, 6.8);
-
-    // Rich Procedural Earth Texture (Deep Azure Oceans + Emerald/Lush Continents + Desert Gold)
-    function createLivingEarthTexture() {
-      const c = document.createElement('canvas');
-      c.width = 2048; c.height = 1024;
-      const ctx = c.getContext('2d');
-
-      // Vibrant Ocean Gradient
-      const ocean = ctx.createLinearGradient(0, 0, 0, c.height);
-      ocean.addColorStop(0, '#0284c7');
-      ocean.addColorStop(0.5, '#0ea5e9');
-      ocean.addColorStop(1, '#0369a1');
-      ctx.fillStyle = ocean;
-      ctx.fillRect(0, 0, c.width, c.height);
-
-      // Subtle Latitude/Longitude Coordinate Grid
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.lineWidth = 1.5;
-      for (let x = 0; x < c.width; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke(); }
-      for (let y = 0; y < c.height; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke(); }
-
-      // Organic Lush Continents (Emerald Greens + Warm Golden Plains)
-      const continents = [
-        // North America
-        { pts: [[310,220],[480,190],[560,290],[490,410],[390,390],[320,300]], color: '#10b981' },
-        // South America
-        { pts: [[560,520],[670,560],[690,720],[610,850],[550,690]], color: '#059669' },
-        // Europe
-        { pts: [[980,200],[1140,180],[1180,290],[1030,320],[960,260]], color: '#34d399' },
-        // Africa
-        { pts: [[990,360],[1170,380],[1220,580],[1110,740],[1010,590]], color: '#10b981' },
-        // Asia & India
-        { pts: [[1190,190],[1580,180],[1660,360],[1460,460],[1380,530],[1310,430],[1210,340]], color: '#059669' },
-        // Australia
-        { pts: [[1560,640],[1730,630],[1750,760],[1580,770]], color: '#34d399' }
-      ];
-
-      continents.forEach(cont => {
-        ctx.save();
-        ctx.beginPath();
-        cont.pts.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
-        ctx.closePath();
-        ctx.fillStyle = cont.color;
-        ctx.shadowColor = 'rgba(255, 255, 255, 0.45)';
-        ctx.shadowBlur = 18;
-        ctx.fill();
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = '#a7f3d0';
-        ctx.stroke();
-        ctx.restore();
-      });
-
-      // Polar Ice Caps
-      ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
-      ctx.fillRect(0, 0, c.width, 55);
-      ctx.fillRect(0, c.height - 55, c.width, 55);
-
-      return new THREE.CanvasTexture(c);
-    }
+    camera.position.set(0, 0.25, 6.55);
 
     const earthPivot = new THREE.Group();
     scene.add(earthPivot);
 
-    // 1. Living Earth Sphere
-    const earthRadius = 2.05;
+    const earthRadius = 2.15;
+
+    // Build Ultra-Crisp 4096x2048 Political World Map Texture directly from World Atlas Country Polygons
+    async function buildPoliticalWorldTexture() {
+      const mapCanvas = document.createElement('canvas');
+      mapCanvas.width = 4096;
+      mapCanvas.height = 2048;
+      const ctx = mapCanvas.getContext('2d');
+
+      // 1. Bright Sky-Blue Oceans (matching your Political World Map reference!)
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillRect(0, 0, mapCanvas.width, mapCanvas.height);
+
+      // Subtle Latitude / Longitude Graticule Lines
+      ctx.strokeStyle = 'rgba(2, 132, 199, 0.22)';
+      ctx.lineWidth = 2;
+      for (let lon = -180; lon <= 180; lon += 30) {
+        const x = ((lon + 180) / 360) * mapCanvas.width;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, mapCanvas.height); ctx.stroke();
+      }
+      for (let lat = -60; lat <= 60; lat += 30) {
+        const y = ((90 - lat) / 180) * mapCanvas.height;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(mapCanvas.width, y); ctx.stroke();
+      }
+
+      // Vibrant Political Map Country Palette (Oranges, Purples, Greens, Yellows, Pinks, Teals)
+      const palette = [
+        '#f97316', '#fbbf24', '#a855f7', '#ec4899', '#22c55e',
+        '#14b8a6', '#f43f5e', '#eab308', '#8b5cf6', '#10b981',
+        '#fb923c', '#c084fc', '#4ade80', '#facc15', '#38bdf8'
+      ];
+
+      // Specific iconic colors matching your reference map (Russia/China purple, USA/Canada orange, Brazil green, Antarctica white, Australia teal)
+      const countryColorOverrides = {
+        '643': '#b86bb8', // Russia (Purple-Magenta)
+        '156': '#a855f7', // China (Purple)
+        '356': '#c084fc', // India (Violet-Pink)
+        '840': '#f97316', // USA (Vibrant Orange)
+        '124': '#fbbf24', // Canada (Golden Amber)
+        '484': '#dc2626', // Mexico (Crimson Red)
+        '076': '#22c55e', // Brazil (Lush Green)
+        '032': '#84cc16', // Argentina (Lime Green)
+        '036': '#0d9488', // Australia (Teal)
+        '010': '#f8fafc', // Antarctica (Crisp White)
+        '304': '#fde68a', // Greenland (Cream Yellow)
+        '818': '#fef08a', // Egypt (Light Yellow)
+        '012': '#fbbf24', // Algeria (Gold)
+        '566': '#f59e0b', // Nigeria (Amber)
+        '710': '#facc15', // South Africa (Yellow)
+        '826': '#ec4899', // UK (Pink)
+        '250': '#f43f5e', // France (Rose)
+        '276': '#fb923c', // Germany (Orange)
+        '392': '#f97316'  // Japan (Orange)
+      };
+
+      try {
+        const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+        const topology = await res.json();
+        const countries = feature(topology, topology.objects.countries);
+
+        const projX = (lon) => ((lon + 180) / 360) * mapCanvas.width;
+        const projY = (lat) => ((90 - lat) / 180) * mapCanvas.height;
+
+        countries.features.forEach((feat, idx) => {
+          const id = String(feat.id || idx).padStart(3, '0');
+          ctx.fillStyle = countryColorOverrides[id] || palette[(parseInt(id, 10) || idx) % palette.length];
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2.2;
+
+          const drawRing = (ring) => {
+            ctx.beginPath();
+            ring.forEach(([lon, lat], i) => {
+              const x = projX(lon);
+              const y = projY(lat);
+              if (i === 0) {
+                ctx.moveTo(x, y);
+              } else {
+                // Prevent horizontal wrap-around artifacts at +/-180° antimeridian
+                const prevLon = ring[i - 1][0];
+                if (Math.abs(lon - prevLon) > 180) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+              }
+            });
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          };
+
+          if (feat.geometry.type === 'Polygon') {
+            feat.geometry.coordinates.forEach(drawRing);
+          } else if (feat.geometry.type === 'MultiPolygon') {
+            feat.geometry.coordinates.forEach(poly => poly.forEach(drawRing));
+          }
+        });
+
+        // Print Crisp Ocean, Sea & Country Names Directly Onto the Political Map Surface
+        const drawMapText = (label, lat, lon, size, isOcean = false) => {
+          const x = projX(lon);
+          const y = projY(lat);
+          ctx.save();
+          ctx.font = isOcean
+            ? `italic 800 ${size}px "Plus Jakarta Sans", system-ui, sans-serif`
+            : `900 ${size}px "Plus Jakarta Sans", system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          if (isOcean) {
+            ctx.fillStyle = '#0369a1';
+            ctx.fillText(label, x, y);
+          } else {
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.strokeText(label, x, y);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText(label, x, y);
+          }
+          ctx.restore();
+        };
+
+        // Oceans & Seas
+        drawMapText('NORTH PACIFIC OCEAN', 22, -155, 34, true);
+        drawMapText('SOUTH PACIFIC OCEAN', -25, -135, 34, true);
+        drawMapText('NORTH ATLANTIC OCEAN', 28, -40, 32, true);
+        drawMapText('SOUTH ATLANTIC OCEAN', -25, -18, 32, true);
+        drawMapText('INDIAN OCEAN', -18, 78, 34, true);
+        drawMapText('ARCTIC OCEAN', 78, 10, 30, true);
+
+        // Countries & Continents
+        drawMapText('CANADA', 56, -106, 36);
+        drawMapText('U. S. A.', 39, -98, 38);
+        drawMapText('MEXICO', 23, -102, 26);
+        drawMapText('GREENLAND', 72, -42, 30);
+        drawMapText('BRAZIL', -10, -52, 36);
+        drawMapText('PERU', -10, -75, 22);
+        drawMapText('ARGENTINA', -34, -64, 26);
+        drawMapText('UNITED KINGDOM', 54, -3, 20);
+        drawMapText('FRANCE', 46, 2, 20);
+        drawMapText('GERMANY', 51, 10, 20);
+        drawMapText('SPAIN', 40, -4, 20);
+        drawMapText('RUSSIA', 62, 95, 44);
+        drawMapText('KAZAKHSTAN', 48, 67, 24);
+        drawMapText('MONGOLIA', 46, 103, 24);
+        drawMapText('CHINA', 35, 104, 38);
+        drawMapText('INDIA', 22, 79, 32);
+        drawMapText('JAPAN', 36, 138, 22);
+        drawMapText('INDONESIA', -2, 118, 22);
+        drawMapText('PHILIPPINES', 12, 122, 20);
+        drawMapText('ALGERIA', 28, 2, 26);
+        drawMapText('LIBYA', 27, 17, 24);
+        drawMapText('EGYPT', 26, 30, 24);
+        drawMapText('SUDAN', 15, 30, 24);
+        drawMapText('NIGERIA', 9, 8, 22);
+        drawMapText('SOUTH AFRICA', -29, 24, 24);
+        drawMapText('SAUDI ARABIA', 24, 45, 22);
+        drawMapText('IRAN', 32, 53, 24);
+        drawMapText('AUSTRALIA', -25, 134, 36);
+        drawMapText('NEW ZEALAND', -42, 173, 22);
+        drawMapText('ANTARCTICA', -80, 15, 42);
+      } catch (err) {
+        console.warn('World Atlas fallback texture used:', err);
+      }
+
+      const texture = new THREE.CanvasTexture(mapCanvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return texture;
+    }
+
+    const earthMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.42,
+      metalness: 0.04
+    });
+
     const earthMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(earthRadius, 64, 64),
-      new THREE.MeshStandardMaterial({
-        map: createLivingEarthTexture(),
-        roughness: 0.38,
-        metalness: 0.08
-      })
+      new THREE.SphereGeometry(earthRadius, 72, 72),
+      earthMat
     );
     earthPivot.add(earthMesh);
 
-    // 2. Soft Translucent Cloud Layer
-    const cloudCanvas = document.createElement('canvas');
-    cloudCanvas.width = 1024; cloudCanvas.height = 512;
-    const cctx = cloudCanvas.getContext('2d');
-    for (let i = 0; i < 160; i++) {
-      const cx = Math.random() * 1024;
-      const cy = 60 + Math.random() * 390;
-      const r = 18 + Math.random() * 48;
-      const g = cctx.createRadialGradient(cx, cy, 2, cx, cy, r);
-      g.addColorStop(0, 'rgba(255,255,255,0.42)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      cctx.fillStyle = g;
-      cctx.beginPath(); cctx.arc(cx, cy, r, 0, Math.PI * 2); cctx.fill();
-    }
-    const cloudMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(earthRadius + 0.045, 48, 48),
-      new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cloudCanvas), transparent: true, opacity: 0.72 })
-    );
-    earthPivot.add(cloudMesh);
+    buildPoliticalWorldTexture().then(tex => {
+      earthMat.map = tex;
+      earthMat.needsUpdate = true;
+    });
 
-    // 3. Dynamic Atmospheric Halo (Shifts smoothly between Green, Yellow, and Red!)
+    // Soft Glowing Atmosphere Halo (Dynamically shifts Red / Yellow / Green!)
     const haloMat = new THREE.MeshBasicMaterial({
       color: 0xef4444,
       transparent: true,
       opacity: 0.24,
       side: THREE.BackSide
     });
-    const haloMesh = new THREE.Mesh(new THREE.SphereGeometry(earthRadius + 0.22, 48, 48), haloMat);
+    const haloMesh = new THREE.Mesh(new THREE.SphereGeometry(earthRadius + 0.16, 48, 48), haloMat);
     earthPivot.add(haloMesh);
 
-    // Helper: Convert Lat/Lon to 3D Sphere Coordinates
+    // Helper: Convert Latitude & Longitude to 3D Sphere Position
     function latLonToVec3(lat, lon, r) {
       const phi = (90 - lat) * (Math.PI / 180);
       const theta = (lon + 180) * (Math.PI / 180);
@@ -796,70 +869,65 @@ Context:
       );
     }
 
-    // 4. Global Red / Yellow / Green AQI Beacons & Atmospheric Plumes on the Earth
+    // Global Red / Yellow / Green Air Quality Beacons on the Political World Globe
     const globalHotspots = [
       { name: 'New Delhi', lat: 28.61, lon: 77.20, color: 0xef4444, scale: 1.35 }, // Red (Severe)
       { name: 'Lahore', lat: 31.52, lon: 74.35, color: 0xef4444, scale: 1.3 },     // Red (Severe)
-      { name: 'Beijing', lat: 39.90, lon: 116.40, color: 0xfacc15, scale: 1.1 },   // Yellow (Moderate)
-      { name: 'Cairo', lat: 30.04, lon: 31.23, color: 0xfacc15, scale: 1.05 },     // Yellow (Moderate)
-      { name: 'Los Angeles', lat: 34.05, lon: -118.24, color: 0xfacc15, scale: 1.0 }, // Yellow
-      { name: 'London', lat: 51.50, lon: -0.12, color: 0x10b981, scale: 1.15 },    // Green (Good)
-      { name: 'Chennai', lat: 13.08, lon: 80.27, color: 0x10b981, scale: 1.15 },    // Green (Good)
-      { name: 'Tokyo', lat: 35.67, lon: 139.65, color: 0x10b981, scale: 1.1 },     // Green (Good)
-      { name: 'Sao Paulo', lat: -23.55, lon: -46.63, color: 0x10b981, scale: 1.05 } // Green (Good)
+      { name: 'Beijing', lat: 39.90, lon: 116.40, color: 0xfacc15, scale: 1.15 },  // Yellow (Moderate)
+      { name: 'Cairo', lat: 30.04, lon: 31.23, color: 0xfacc15, scale: 1.1 },      // Yellow (Moderate)
+      { name: 'Los Angeles', lat: 34.05, lon: -118.24, color: 0xfacc15, scale: 1.05 },
+      { name: 'London', lat: 51.50, lon: -0.12, color: 0x10b981, scale: 1.2 },     // Green (Good)
+      { name: 'Chennai', lat: 13.08, lon: 80.27, color: 0x10b981, scale: 1.2 },    // Green (Good)
+      { name: 'Tokyo', lat: 35.67, lon: 139.65, color: 0x10b981, scale: 1.15 },    // Green (Good)
+      { name: 'Sao Paulo', lat: -23.55, lon: -46.63, color: 0x10b981, scale: 1.1 } // Green (Good)
     ];
 
     const beaconRings = [];
     globalHotspots.forEach(spot => {
-      const pos = latLonToVec3(spot.lat, spot.lon, earthRadius + 0.03);
+      const pos = latLonToVec3(spot.lat, spot.lon, earthRadius + 0.02);
       const normal = pos.clone().normalize();
 
-      // Glowing Core Beacon Sphere
       const dot = new THREE.Mesh(
-        new THREE.SphereGeometry(0.065 * spot.scale, 16, 16),
+        new THREE.SphereGeometry(0.055 * spot.scale, 16, 16),
         new THREE.MeshBasicMaterial({ color: spot.color })
       );
       dot.position.copy(pos);
       earthMesh.add(dot);
 
-      // Expanding Atmospheric Zone Ring (Red/Yellow/Green)
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.09 * spot.scale, 0.17 * spot.scale, 32),
-        new THREE.MeshBasicMaterial({ color: spot.color, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+        new THREE.RingGeometry(0.08 * spot.scale, 0.16 * spot.scale, 32),
+        new THREE.MeshBasicMaterial({ color: spot.color, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
       );
       ring.position.copy(pos.clone().addScaledVector(normal, 0.015));
       ring.lookAt(pos.clone().add(normal));
       earthMesh.add(ring);
-      beaconRings.push({ ring, baseScale: spot.scale });
+      beaconRings.push({ ring });
     });
 
-    // Active Selected City Target Pin (Dynamically moves & shifts Red/Yellow/Green!)
+    // Active Selected City Target Pin
     const activePinGroup = new THREE.Group();
     const activeSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.095, 20, 20),
+      new THREE.SphereGeometry(0.09, 20, 20),
       new THREE.MeshBasicMaterial({ color: 0xef4444 })
     );
     const activeHalo = new THREE.Mesh(
-      new THREE.RingGeometry(0.14, 0.28, 36),
-      new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      new THREE.RingGeometry(0.13, 0.28, 36),
+      new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
     );
     activePinGroup.add(activeSphere);
     activePinGroup.add(activeHalo);
     earthMesh.add(activePinGroup);
 
-    // Bright Sunlight & Sky Ambient Illumination
-    scene.add(new THREE.AmbientLight(0xffffff, 1.55));
-    const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.1);
-    sunLight.position.set(6, 5, 7);
+    // Bright Daylight Illumination so Political Map Colors & Labels Pop Clearly
+    scene.add(new THREE.AmbientLight(0xffffff, 2.35));
+    const sunLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    sunLight.position.set(5, 4, 7);
     scene.add(sunLight);
-    const bounceLight = new THREE.DirectionalLight(0x6ee7b7, 0.9);
-    bounceLight.position.set(-5, -4, 4);
-    scene.add(bounceLight);
 
-    // Interactive Drag-to-Rotate + Auto-Spin + Smooth Target Focus
+    // Interactive Drag-to-Rotate + Continuous Round-and-Round Spin
     let isDragging = false;
     let prevX = 0, prevY = 0;
-    let rotVelY = 0.0035;
+    const rotVelY = 0.004;
     let targetHex = new THREE.Color(0xef4444);
 
     canvas.addEventListener('pointerdown', (e) => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
@@ -870,7 +938,7 @@ Context:
       const dy = e.clientY - prevY;
       prevX = e.clientX; prevY = e.clientY;
       earthPivot.rotation.y += dx * 0.006;
-      earthPivot.rotation.x = Math.max(-0.65, Math.min(0.65, earthPivot.rotation.x + dy * 0.005));
+      earthPivot.rotation.x = Math.max(-0.75, Math.min(0.75, earthPivot.rotation.x + dy * 0.005));
     });
 
     window.addEventListener('resize', () => {
@@ -879,7 +947,6 @@ Context:
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Subtle 3D Tilt Effect on Floating Glass Cards (Antigravity-style spatial depth)
     document.querySelectorAll('.tilt-card').forEach(card => {
       card.addEventListener('mousemove', (e) => {
         const rect = card.getBoundingClientRect();
@@ -900,9 +967,7 @@ Context:
       if (!isDragging) {
         earthPivot.rotation.y += rotVelY;
       }
-      cloudMesh.rotation.y += 0.0008;
 
-      // Pulse Red/Yellow/Green AQI Rings
       beaconRings.forEach((b, idx) => {
         const s = 1 + Math.sin(t * 2.8 + idx) * 0.18;
         b.ring.scale.set(s, s, 1);
@@ -918,21 +983,17 @@ Context:
     }
     animate();
 
-    // Update Earth Beacon Position & Color for Selected City
     function focusEarthOnCity(lat, lon, colorHex) {
-      const pos = latLonToVec3(lat, lon, earthRadius + 0.04);
+      const pos = latLonToVec3(lat, lon, earthRadius + 0.03);
       const normal = pos.clone().normalize();
       activePinGroup.position.copy(pos);
       activeHalo.lookAt(pos.clone().add(normal));
       targetHex.setHex(colorHex);
 
-      // Gently align globe longitude toward camera
-      const targetRotY = -(lon + 90) * (Math.PI / 180);
-      earthPivot.rotation.y = targetRotY;
+      earthPivot.rotation.y = -(lon + 90) * (Math.PI / 180);
       earthPivot.rotation.x = (lat * 0.45) * (Math.PI / 180);
     }
 
-    // App State & Telemetry Controller
     const appState = {
       currentTab: 'lowEmissionRoutines',
       currentAq: { name: 'New Delhi', country: 'India', lat: 28.61, lon: 77.20, usAqi: 188, pm25: 106.4, pm10: 162.0, no2: 48.2, o3: 36.0 },
@@ -1018,7 +1079,6 @@ Context:
         appState.currentPlan = result.plan;
         appState.completedIds.clear();
 
-        // Rotate 3D Earth & Highlight Zone in Red / Yellow / Green
         focusEarthOnCity(aq.lat, aq.lon, meta.hex);
 
         document.getElementById('location-title').textContent = `${aq.name}${aq.country ? ', ' + aq.country : ''}`;
