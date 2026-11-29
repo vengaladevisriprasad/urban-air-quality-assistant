@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="AeroCare 3D — Spatial Urban Air Quality & Winter Smog Intelligence Platform powered by Three.js WebGL, Open-Meteo Telemetry, and Google Gemini GenAI." />
-  <title>AeroCare 3D | Spatial Urban Air & Smog Intelligence</title>
+  <meta name="description" content="AeroCare 3D — Vibrant Spatial Urban Air Quality & Winter Smog Intelligence Platform with interactive 3D Earth heatmap, live telemetry, and Google Gemini GenAI." />
+  <title>AeroCare 3D | Living Earth Air Intelligence</title>
   <script type="importmap">
     {
       "imports": {
@@ -14,300 +14,367 @@
   </script>
   <style>
     :root {
-      --bg-void: #030612;
-      --hud-bg: rgba(8, 14, 30, 0.66);
-      --hud-card: rgba(15, 23, 42, 0.72);
-      --hud-border: rgba(56, 189, 248, 0.24);
-      --hud-glow: 0 0 32px rgba(14, 165, 233, 0.16);
-      --text-main: #f8fafc;
-      --text-dim: #94a3b8;
-      --cyan: #38bdf8;
-      --emerald: #10b981;
-      --amber: #f59e0b;
+      --sky-top: #e0f2fe;
+      --sky-mid: #ecfdf5;
+      --sky-bot: #fefce8;
+      --glass-white: rgba(255, 255, 255, 0.74);
+      --glass-card: rgba(255, 255, 255, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.9);
+      --text-ink: #0f172a;
+      --text-muted: #475569;
+      --emerald: #059669;
+      --emerald-bright: #10b981;
+      --teal: #0d9488;
+      --sky: #0284c7;
+      --amber: #eab308;
       --crimson: #ef4444;
-      --radius: 16px;
+      --shadow-3d: 0 24px 50px -12px rgba(15, 118, 110, 0.18), 0 8px 20px -6px rgba(2, 132, 199, 0.12);
+      --radius-xl: 24px;
+      --radius-lg: 16px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg-void);
-      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #bae6fd 0%, #a7f3d0 42%, #fef08a 78%, #fed7aa 100%);
+      background-attachment: fixed;
+      color: var(--text-ink);
       min-height: 100vh;
       overflow-x: hidden;
       line-height: 1.5;
     }
 
-    /* Fullscreen Interactive 3D WebGL Canvas */
+    /* Animated Aurora Nature Mesh Blobs */
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(75px);
+      opacity: 0.65;
+      animation: floatBlob 16s ease-in-out infinite alternate;
+    }
+    .blob-1 { width: 520px; height: 520px; background: #34d399; top: -120px; left: -100px; }
+    .blob-2 { width: 480px; height: 480px; background: #38bdf8; bottom: -100px; right: -80px; animation-delay: -5s; }
+    .blob-3 { width: 380px; height: 380px; background: #fde047; top: 35%; left: 42%; animation-delay: -9s; }
+
+    @keyframes floatBlob {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(45px, -35px) scale(1.12); }
+    }
+
+    /* Fullscreen Interactive 3D Earth Canvas */
     #webgl-canvas {
       position: fixed;
       inset: 0;
       width: 100vw;
       height: 100vh;
-      z-index: 0;
+      z-index: 1;
+      cursor: grab;
       display: block;
     }
-
-    /* Subtle Vignette for HUD Readability */
-    .vignette {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      background:
-        radial-gradient(circle at 50% 45%, transparent 28%, rgba(3, 6, 18, 0.78) 100%),
-        linear-gradient(180deg, rgba(3, 6, 18, 0.55) 0%, transparent 18%, transparent 82%, rgba(3, 6, 18, 0.85) 100%);
-    }
+    #webgl-canvas:active { cursor: grabbing; }
 
     .skip-link {
       position: absolute; left: -999px; top: 0;
-      background: var(--cyan); color: #020617; padding: 0.6rem 1rem; font-weight: 800; z-index: 999;
+      background: var(--emerald); color: #fff; padding: 0.6rem 1.1rem; font-weight: 800; z-index: 999;
     }
-    .skip-link:focus { left: 1rem; top: 1rem; border-radius: 8px; }
+    .skip-link:focus { left: 1rem; top: 1rem; border-radius: 10px; }
 
-    /* Spatial HUD Layout */
-    .hud-wrapper {
+    /* Spatial 3D Perspective Stage */
+    .spatial-shell {
       position: relative;
       z-index: 2;
-      max-width: 1380px;
+      max-width: 1420px;
       margin: 0 auto;
-      padding: 1.1rem 1.4rem 2rem;
+      padding: 1.1rem 1.4rem 2.2rem;
+      perspective: 1400px;
+      pointer-events: none;
     }
 
+    /* Floating Glassmorphic Topbar */
     .topbar {
+      pointer-events: auto;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 1rem; padding: 0.85rem 1.3rem;
-      background: var(--hud-bg); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      border: 1px solid var(--hud-border); border-radius: var(--radius);
-      box-shadow: var(--hud-glow); margin-bottom: 1.2rem;
+      gap: 1rem; padding: 0.9rem 1.4rem;
+      background: var(--glass-white);
+      backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 2px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-3d);
+      margin-bottom: 1.25rem;
     }
 
-    .brand { display: flex; align-items: center; gap: 0.85rem; }
-    .orb-logo {
-      width: 40px; height: 40px; border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7 55%, #0f172a);
-      box-shadow: 0 0 22px rgba(56, 189, 248, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      display: grid; place-items: center; font-weight: 900; font-size: 1rem; color: #fff;
+    .brand { display: flex; align-items: center; gap: 0.9rem; }
+    .leaf-orb {
+      width: 46px; height: 46px; border-radius: 15px;
+      background: linear-gradient(135deg, #10b981, #0ea5e9, #eab308);
+      display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 1.25rem;
+      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.38);
+      transform: rotate(-4deg);
     }
     .brand h1 {
-      font-size: 1.28rem; font-weight: 800; letter-spacing: 0.02em;
-      background: linear-gradient(90deg, #ffffff, #38bdf8, #34d399);
+      font-size: 1.38rem; font-weight: 900; letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #065f46, #0284c7, #d97706);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .brand p { font-size: 0.78rem; color: var(--text-dim); letter-spacing: 0.03em; }
+    .brand p { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
 
-    .cam-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
-    .cam-btn {
-      background: rgba(15, 23, 42, 0.85); border: 1px solid var(--hud-border);
-      color: #cbd5e1; padding: 0.38rem 0.78rem; border-radius: 999px;
-      font-size: 0.76rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    /* Earth Heatmap Legend & Camera Pills */
+    .legend-bar { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; }
+    .legend-pill {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.36rem 0.78rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+      background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
     }
-    .cam-btn:hover, .cam-btn.active {
-      background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #fff;
-      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
-    }
+    .dot-g { width: 10px; height: 10px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .dot-y { width: 10px; height: 10px; border-radius: 50%; background: #eab308; box-shadow: 0 0 8px #eab308; }
+    .dot-r { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
 
-    /* 3-Column Spatial Grid (Left Control | Center 3D Viewport Window | Right AI Intel) */
+    /* 3-Column Floating Spatial Layout */
     .spatial-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 1.2rem;
+      gap: 1.25rem;
     }
-    @media (min-width: 1120px) {
+    @media (min-width: 1140px) {
       .spatial-grid {
-        grid-template-columns: 350px 1fr 440px;
+        grid-template-columns: 355px 1fr 445px;
         align-items: start;
       }
     }
 
-    .hud-panel {
-      background: var(--hud-bg);
-      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      border: 1px solid var(--hud-border);
-      border-radius: var(--radius);
-      padding: 1.25rem;
-      box-shadow: var(--hud-glow);
+    /* 3D Tilt Glass Cards */
+    .card-3d {
+      pointer-events: auto;
+      background: var(--glass-white);
+      backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 2px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      padding: 1.3rem;
+      box-shadow: var(--shadow-3d);
+      transform-style: preserve-3d;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+    .card-3d:hover {
+      box-shadow: 0 30px 60px -15px rgba(5, 150, 105, 0.26), 0 12px 24px -8px rgba(2, 132, 199, 0.18);
     }
 
-    .sec-label {
-      font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.12em;
-      color: var(--cyan); font-weight: 800; margin-bottom: 0.85rem;
-      display: flex; justify-content: space-between; align-items: center;
+    .sec-tag {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em;
+      font-weight: 800; color: var(--emerald);
+      background: rgba(16, 185, 129, 0.14); padding: 0.28rem 0.7rem; border-radius: 999px;
+      margin-bottom: 0.85rem;
     }
 
     .city-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.95rem; }
     .chip {
-      background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(148, 163, 184, 0.22);
-      color: #cbd5e1; padding: 0.28rem 0.65rem; border-radius: 999px;
-      font-size: 0.76rem; cursor: pointer; transition: all 0.15s;
+      background: rgba(255, 255, 255, 0.85); border: 1.5px solid rgba(14, 165, 233, 0.25);
+      color: var(--text-ink); padding: 0.32rem 0.72rem; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
+      display: inline-flex; align-items: center; gap: 0.35rem;
     }
     .chip:hover, .chip.active {
-      border-color: var(--cyan); background: rgba(56, 189, 248, 0.22); color: #fff;
+      background: linear-gradient(135deg, #10b981, #0284c7);
+      color: #fff; border-color: transparent;
+      transform: translateY(-2px); box-shadow: 0 6px 16px rgba(16, 185, 129, 0.32);
     }
 
-    label { display: block; font-size: 0.78rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.3rem; }
+    label { display: block; font-size: 0.78rem; font-weight: 700; color: #1e293b; margin-bottom: 0.28rem; }
     input, select {
-      width: 100%; padding: 0.6rem 0.8rem; border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.24); background: rgba(3, 7, 18, 0.78);
-      color: var(--text-main); font-size: 0.88rem; margin-bottom: 0.85rem;
+      width: 100%; padding: 0.62rem 0.85rem; border-radius: 12px;
+      border: 1.5px solid rgba(148, 163, 184, 0.35); background: rgba(255, 255, 255, 0.92);
+      color: var(--text-ink); font-size: 0.88rem; font-weight: 500; margin-bottom: 0.82rem;
+      transition: all 0.2s;
     }
     input:focus, select:focus, button:focus {
-      outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+      outline: none; border-color: var(--emerald-bright);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22);
     }
 
-    .btn-launch {
-      width: 100%; padding: 0.82rem 1rem; border: none; border-radius: 11px;
-      background: linear-gradient(135deg, #0284c7, #0ea5e9, #10b981);
-      color: #fff; font-weight: 800; font-size: 0.9rem; letter-spacing: 0.02em;
-      cursor: pointer; box-shadow: 0 8px 28px rgba(14, 165, 233, 0.45);
-      transition: transform 0.15s, filter 0.15s;
+    .btn-nature {
+      width: 100%; padding: 0.85rem 1.1rem; border: none; border-radius: 14px;
+      background: linear-gradient(135deg, #059669 0%, #10b981 45%, #0284c7 100%);
+      color: #fff; font-weight: 800; font-size: 0.92rem; letter-spacing: 0.02em;
+      cursor: pointer; box-shadow: 0 12px 28px -6px rgba(5, 150, 105, 0.5);
+      transition: transform 0.18s, box-shadow 0.18s;
     }
-    .btn-launch:hover { transform: translateY(-1px); filter: brightness(1.1); }
-    .btn-launch:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-nature:hover { transform: translateY(-2px) scale(1.01); box-shadow: 0 16px 32px -6px rgba(2, 132, 199, 0.5); }
+    .btn-nature:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
 
-    /* Interactive 3D Smog Reduction Simulator */
-    .sim-box {
-      margin-top: 1.15rem; padding-top: 1rem; border-top: 1px solid rgba(148, 163, 184, 0.18);
+    /* Interactive 3D Atmosphere Healing Sliders */
+    .sim-panel {
+      margin-top: 1.1rem; padding-top: 1rem; border-top: 1.5px dashed rgba(15, 23, 42, 0.12);
     }
-    .slider-meta { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 0.25rem; }
-    .slider-meta strong { color: var(--emerald); }
+    .slider-head { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 0.25rem; }
+    .slider-head strong { color: var(--emerald); font-weight: 800; }
     input[type="range"] {
-      -webkit-appearance: none; height: 5px; border-radius: 999px;
-      background: rgba(30, 41, 59, 0.95); border: none; padding: 0; margin-bottom: 0.75rem;
+      -webkit-appearance: none; height: 7px; border-radius: 999px;
+      background: linear-gradient(90deg, #ef4444, #eab308, #10b981);
+      border: none; padding: 0; margin-bottom: 0.75rem;
     }
     input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
-      background: var(--cyan); cursor: pointer; box-shadow: 0 0 12px var(--cyan);
+      -webkit-appearance: none; width: 19px; height: 19px; border-radius: 50%;
+      background: #fff; border: 3px solid var(--emerald); cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
     }
 
-    /* Center Open 3D Stage Overlay */
-    .center-stage {
+    /* Center Open 3D Earth Viewport */
+    .earth-viewport {
       display: flex; flex-direction: column; justify-content: space-between;
-      min-height: 540px; pointer-events: none;
+      min-height: 570px; pointer-events: none;
     }
-    .stage-top-hud {
+    .earth-top-pill {
       pointer-events: auto;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;
-      background: rgba(8, 14, 30, 0.55); backdrop-filter: blur(14px);
-      border: 1px solid var(--hud-border); border-radius: var(--radius); padding: 0.85rem 1.15rem;
+      background: var(--glass-white); backdrop-filter: blur(20px);
+      border: 2px solid var(--glass-border); border-radius: var(--radius-xl);
+      padding: 0.9rem 1.25rem; box-shadow: var(--shadow-3d);
     }
-    .stage-city h2 { font-size: 1.35rem; font-weight: 800; }
-    .stage-city p { font-size: 0.78rem; color: var(--text-dim); }
-    .aqi-pill {
-      padding: 0.35rem 0.85rem; border-radius: 999px; font-weight: 800; font-size: 0.85rem;
-      background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.5); color: #fca5a5;
+    .earth-top-pill h2 { font-size: 1.38rem; font-weight: 900; color: var(--text-ink); }
+    .earth-top-pill p { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; }
+
+    .aqi-badge {
+      padding: 0.42rem 0.95rem; border-radius: 999px; font-weight: 800; font-size: 0.84rem;
+      color: #fff; background: linear-gradient(135deg, #ef4444, #f97316);
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.35);
     }
 
-    .stage-bottom-hud {
+    .earth-hint {
+      text-align: center; pointer-events: none;
+    }
+    .earth-hint span {
+      display: inline-block; background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(12px);
+      padding: 0.32rem 0.85rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      color: #0f172a; border: 1px solid #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+
+    .sensor-dock {
       pointer-events: auto;
-      background: rgba(8, 14, 30, 0.65); backdrop-filter: blur(18px);
-      border: 1px solid var(--hud-border); border-radius: var(--radius); padding: 1rem;
+      background: var(--glass-white); backdrop-filter: blur(22px);
+      border: 2px solid var(--glass-border); border-radius: var(--radius-xl);
+      padding: 0.95rem; box-shadow: var(--shadow-3d);
     }
-    .telemetry-row {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; text-align: center;
+    .sensor-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.55rem; text-align: center;
     }
-    .t-cell {
-      background: rgba(3, 7, 18, 0.65); border: 1px solid rgba(148, 163, 184, 0.16);
-      border-radius: 10px; padding: 0.5rem 0.3rem;
+    .sensor-tile {
+      background: rgba(255, 255, 255, 0.88); border-radius: 14px; padding: 0.55rem 0.3rem;
+      border: 1px solid rgba(14, 165, 233, 0.16);
+      transition: transform 0.2s;
     }
-    .t-cell span { display: block; font-size: 0.68rem; color: var(--text-dim); text-transform: uppercase; }
-    .t-cell strong { font-size: 0.98rem; color: #fff; }
+    .sensor-tile:hover { transform: translateY(-3px); }
+    .sensor-tile span { display: block; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
+    .sensor-tile strong { font-size: 1.02rem; font-weight: 900; color: var(--text-ink); }
 
-    /* Right Panel: Quantified Impact & Gemini Action Cards */
-    .kpi-strip {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-bottom: 1rem;
+    /* Right Panel: Vibrant Impact KPIs & Action Cards */
+    .impact-trio {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-bottom: 0.95rem;
     }
-    .kpi-tile {
-      background: rgba(3, 7, 18, 0.72); border: 1px solid rgba(148, 163, 184, 0.18);
-      border-radius: 12px; padding: 0.72rem 0.6rem; text-align: center;
+    .impact-card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(236,253,245,0.9));
+      border: 1.5px solid rgba(16, 185, 129, 0.28); border-radius: 15px;
+      padding: 0.75rem 0.5rem; text-align: center;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.08);
     }
-    .kpi-tile strong { display: block; font-size: 1.18rem; color: var(--emerald); font-weight: 800; }
-    .kpi-tile span { font-size: 0.7rem; color: var(--text-dim); }
+    .impact-card strong { display: block; font-size: 1.18rem; font-weight: 900; color: var(--emerald); }
+    .impact-card span { font-size: 0.69rem; font-weight: 700; color: var(--text-muted); }
 
     .tabs {
       display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.85rem;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.18); padding-bottom: 0.6rem;
+      background: rgba(255, 255, 255, 0.6); padding: 0.35rem; border-radius: 14px;
     }
     .tab-btn {
-      background: transparent; border: 1px solid transparent; color: var(--text-dim);
-      padding: 0.38rem 0.68rem; border-radius: 8px; font-size: 0.76rem; font-weight: 700;
-      cursor: pointer; transition: all 0.15s;
+      flex: 1; background: transparent; border: none; color: var(--text-muted);
+      padding: 0.45rem 0.55rem; border-radius: 10px; font-size: 0.75rem; font-weight: 800;
+      cursor: pointer; transition: all 0.2s;
     }
-    .tab-btn:hover { color: #fff; background: rgba(51, 65, 85, 0.45); }
+    .tab-btn:hover { color: var(--text-ink); }
     .tab-btn.active {
-      background: rgba(56, 189, 248, 0.2); color: var(--cyan); border-color: rgba(56, 189, 248, 0.45);
+      background: linear-gradient(135deg, #10b981, #0284c7);
+      color: #fff; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
     }
 
-    .cards-stack { display: grid; gap: 0.68rem; max-height: 360px; overflow-y: auto; padding-right: 0.2rem; }
+    .cards-stack { display: grid; gap: 0.68rem; max-height: 365px; overflow-y: auto; padding-right: 0.2rem; }
     .act-card {
       display: flex; gap: 0.7rem; align-items: flex-start;
-      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.18);
-      border-radius: 12px; padding: 0.82rem; transition: border-color 0.2s;
+      background: rgba(255, 255, 255, 0.9); border: 1.5px solid rgba(14, 165, 233, 0.18);
+      border-radius: 14px; padding: 0.85rem; transition: transform 0.2s, border-color 0.2s;
     }
-    .act-card:hover { border-color: var(--cyan); }
-    .act-card.done { opacity: 0.6; border-color: var(--emerald); }
-    .act-check { width: 18px; height: 18px; margin-top: 0.15rem; accent-color: var(--emerald); cursor: pointer; flex-shrink: 0; }
-    .act-body p { font-size: 0.85rem; color: #f1f5f9; margin-bottom: 0.38rem; }
-    .impact-pill {
-      display: inline-block; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #6ee7b7; padding: 0.16rem 0.52rem; border-radius: 6px; font-size: 0.72rem; font-weight: 700;
+    .act-card:hover { transform: translateX(3px); border-color: var(--emerald-bright); }
+    .act-card.done { opacity: 0.65; background: rgba(236, 253, 245, 0.85); border-color: var(--emerald); }
+    .act-check { width: 18px; height: 18px; margin-top: 0.18rem; accent-color: var(--emerald); cursor: pointer; flex-shrink: 0; }
+    .act-body p { font-size: 0.85rem; font-weight: 600; color: var(--text-ink); margin-bottom: 0.4rem; }
+    .eco-tag {
+      display: inline-block; background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(14, 165, 233, 0.16));
+      color: #065f46; padding: 0.18rem 0.58rem; border-radius: 8px; font-size: 0.72rem; font-weight: 800;
     }
 
-    .hud-footer {
-      margin-top: 0.85rem; padding-top: 0.7rem; border-top: 1px solid rgba(148, 163, 184, 0.16);
-      display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-dim);
+    .panel-foot {
+      margin-top: 0.85rem; padding-top: 0.7rem; border-top: 1.5px dashed rgba(15, 23, 42, 0.12);
+      display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 700; color: var(--text-muted);
     }
-    .hud-footer a { color: var(--cyan); text-decoration: none; font-weight: 600; }
+    .panel-foot a { color: var(--sky); text-decoration: none; font-weight: 800; }
   </style>
 </head>
 <body>
-  <a href="#main-hud" class="skip-link">Skip to spatial dashboard</a>
+  <a href="#main-stage" class="skip-link">Skip to spatial dashboard</a>
 
-  <!-- Live Interactive 3D WebGL Canvas -->
-  <canvas id="webgl-canvas" aria-label="Interactive 3D Atmospheric Earth and Particulate Smog Simulation"></canvas>
-  <div class="vignette" aria-hidden="true"></div>
+  <!-- Vibrant Nature Aurora Gradient Layer -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
 
-  <div class="hud-wrapper" id="main-hud">
-    <!-- Top Glass Navigation -->
+  <!-- Fullscreen Interactive 3D Rotating Earth with Red/Yellow/Green Atmosphere Zones -->
+  <canvas id="webgl-canvas" aria-label="Interactive 3D Rotating Earth with Red, Yellow, and Green Air Quality Zones"></canvas>
+
+  <div class="spatial-shell" id="main-stage">
+    <!-- Floating Luminous Topbar -->
     <header class="topbar">
       <div class="brand">
-        <div class="orb-logo" aria-hidden="true">3D</div>
+        <div class="leaf-orb" aria-hidden="true">🌍</div>
         <div>
-          <h1>AEROCARE 3D // SPATIAL AIR INTELLIGENCE</h1>
-          <p>Real-Time WebGL Atmospheric Telemetry + Google Gemini GenAI Smog Command Center</p>
+          <h1>AeroCare 3D — Living Earth Air Intelligence</h1>
+          <p>Interactive 3D Atmospheric Earth Heatmap &bull; Open-Meteo Telemetry &bull; Google Gemini GenAI</p>
         </div>
       </div>
-      <div class="cam-controls" role="group" aria-label="3D Camera View Modes">
-        <button type="button" class="cam-btn active" data-cam="orbit">3D Orbital Globe</button>
-        <button type="button" class="cam-btn" data-cam="vortex">Smog Particle Vortex</button>
-        <button type="button" class="cam-btn" data-cam="clean">Clean-Air Projection</button>
+
+      <div class="legend-bar" aria-label="Earth Air Quality Color Legend">
+        <span class="legend-pill"><span class="dot-g"></span> Good Air (AQI &le; 50)</span>
+        <span class="legend-pill"><span class="dot-y"></span> Moderate Haze (51–120)</span>
+        <span class="legend-pill"><span class="dot-r"></span> Severe Smog (&gt; 120)</span>
       </div>
     </header>
 
-    <!-- 3-Column Spatial Interface -->
+    <!-- 3-Column Spatial Floating Cards -->
     <main class="spatial-grid">
-      <!-- Left HUD: Location, Gemini Key & 3D Smog Simulator -->
-      <aside class="hud-panel" aria-labelledby="ctrl-heading">
-        <div class="sec-label">
-          <span id="ctrl-heading">01 // Target &amp; Profile</span>
-          <span id="ai-pill" style="color:var(--emerald); font-size:0.7rem;">LIVE TELEMETRY</span>
-        </div>
+      <!-- Left 3D Card: Location, Gemini Key & Atmosphere Healing Simulator -->
+      <aside class="card-3d tilt-card" aria-labelledby="ctrl-title">
+        <span class="sec-tag" id="ctrl-title">01 // Global Location &amp; Profile</span>
 
-        <div class="city-chips" role="group" aria-label="Quick City Telemetry Presets">
-          <button type="button" class="chip active" data-city="New Delhi">New Delhi</button>
-          <button type="button" class="chip" data-city="Lahore">Lahore</button>
-          <button type="button" class="chip" data-city="Beijing">Beijing</button>
-          <button type="button" class="chip" data-city="Chennai">Chennai</button>
-          <button type="button" class="chip" data-city="London">London</button>
+        <div class="city-chips" role="group" aria-label="Quick City Hotspots">
+          <button type="button" class="chip active" data-city="New Delhi"><span class="dot-r"></span> New Delhi</button>
+          <button type="button" class="chip" data-city="Lahore"><span class="dot-r"></span> Lahore</button>
+          <button type="button" class="chip" data-city="Beijing"><span class="dot-y"></span> Beijing</button>
+          <button type="button" class="chip" data-city="Chennai"><span class="dot-g"></span> Chennai</button>
+          <button type="button" class="chip" data-city="London"><span class="dot-g"></span> London</button>
         </div>
 
         <form id="advisor-form" novalidate>
-          <label for="city">City / Urban Sector *</label>
-          <input id="city" name="city" type="text" value="New Delhi" required aria-required="true" placeholder="Any city worldwide..." />
+          <label for="city">Target City / Neighborhood *</label>
+          <input id="city" name="city" type="text" value="New Delhi" required aria-required="true" placeholder="Type any city on Earth..." />
 
-          <label for="household">Household Vulnerability</label>
+          <label for="household">Household Profile</label>
           <select id="household" name="household">
             <option value="Family with young children & elderly">Family with children &amp; seniors</option>
             <option value="Daily office & university commuters">Daily commuters (office / college)</option>
@@ -315,38 +382,36 @@
             <option value="Residential apartment community / RWA">Apartment society / community</option>
           </select>
 
-          <label for="commute">Daily Mobility Mode</label>
+          <label for="commute">Daily Mobility</label>
           <select id="commute" name="commute">
-            <option value="Petrol car / two-wheeler">Petrol car / two-wheeler</option>
+            <option value="Petrol car / two-wheeler">Petrol car / scooter</option>
             <option value="Public transit / metro + walking">Metro / bus + walking</option>
             <option value="Work / study from home">Mostly indoors / WFH</option>
           </select>
 
-          <label for="homeSetup">Home Heating &amp; Cooking</label>
+          <label for="homeSetup">Home Cooking &amp; Heating</label>
           <select id="homeSetup" name="homeSetup">
             <option value="LPG stove + electric room heater">LPG stove + electric heater</option>
             <option value="Induction cooking + natural ventilation">Induction + window ventilation</option>
             <option value="Solid fuel / incense / open balcony">Incense / coils + open balcony</option>
           </select>
 
-          <label for="apiKey">Gemini API Key <span style="font-weight:400; color:var(--text-dim);">(Session memory only)</span></label>
-          <input id="apiKey" name="apiKey" type="password" autocomplete="off" placeholder="AIzaSy... (or use Smart Engine)" />
+          <label for="apiKey">Google Gemini API Key <span style="font-weight:500; color:var(--text-muted);">(Session memory only)</span></label>
+          <input id="apiKey" name="apiKey" type="password" autocomplete="off" placeholder="Paste AIzaSy... for live Gemini LLM" />
 
-          <button type="submit" class="btn-launch" id="generate-btn">Synthesize 3D Smog Action Plan</button>
+          <button type="submit" class="btn-nature" id="generate-btn">✨ Synthesize Eco &amp; Air Action Plan</button>
         </form>
 
-        <!-- Interactive 3D Particle Clearing Simulator -->
-        <div class="sim-box" aria-labelledby="sim-heading">
-          <div class="sec-label" style="margin-bottom:0.55rem;">
-            <span id="sim-heading">02 // 3D Smog Reduction Simulator</span>
-          </div>
-          <div class="slider-meta">
-            <label for="carFreeDays" style="margin:0;">Car-Free Days / Week</label>
+        <!-- Interactive 3D Smog-to-Green Simulator -->
+        <div class="sim-panel" aria-labelledby="sim-title">
+          <span class="sec-tag" id="sim-title" style="margin-bottom:0.55rem;">02 // Interactive Impact Simulator</span>
+          <div class="slider-head">
+            <label for="carFreeDays" style="margin:0;">Car/Scooter-Free Days / Week</label>
             <strong id="carFreeVal">3 days</strong>
           </div>
           <input type="range" id="carFreeDays" min="0" max="7" value="3" />
 
-          <div class="slider-meta">
+          <div class="slider-head">
             <label for="filterHours" style="margin:0;">HEPA / MERV-13 Filtration / Day</label>
             <strong id="filterVal">8 hrs</strong>
           </div>
@@ -354,48 +419,52 @@
         </div>
       </aside>
 
-      <!-- Center Open Viewport Window: Live 3D Globe + Floating Telemetry Strip -->
-      <section class="center-stage" aria-label="3D Atmospheric Viewport & Live Sensors">
-        <div class="stage-top-hud">
-          <div class="stage-city">
+      <!-- Center Open 3D Earth Stage -->
+      <section class="earth-viewport" aria-label="Interactive 3D Earth Viewport">
+        <div class="earth-top-pill">
+          <div>
             <h2 id="location-title">New Delhi, India</h2>
-            <p id="health-advisory">Drag or move cursor to orbit 3D atmospheric particulate field...</p>
+            <p id="health-advisory">Rotating 3D Earth to live atmospheric coordinates...</p>
           </div>
-          <span class="aqi-pill" id="severity-badge">US AQI --</span>
+          <span class="aqi-badge" id="severity-badge">US AQI --</span>
         </div>
 
-        <div class="stage-bottom-hud">
-          <div class="telemetry-row" aria-label="Atmospheric Sensor Array">
-            <div class="t-cell"><span>US AQI</span><strong id="aqi-value">--</strong></div>
-            <div class="t-cell"><span>PM2.5</span><strong id="pm25-val">--</strong></div>
-            <div class="t-cell"><span>PM10</span><strong id="pm10-val">--</strong></div>
-            <div class="t-cell"><span>NO₂</span><strong id="no2-val">--</strong></div>
-            <div class="t-cell"><span>O₃</span><strong id="o3-val">--</strong></div>
+        <div class="earth-hint">
+          <span>🖱️ Drag anywhere on the 3D Earth to spin &bull; Glowing Red / Yellow / Green zones show live global AQI</span>
+        </div>
+
+        <div class="sensor-dock">
+          <div class="sensor-grid" aria-label="Live Atmospheric Sensors">
+            <div class="sensor-tile"><span>US AQI</span><strong id="aqi-value">--</strong></div>
+            <div class="sensor-tile"><span>PM2.5</span><strong id="pm25-val">--</strong></div>
+            <div class="sensor-tile"><span>PM10</span><strong id="pm10-val">--</strong></div>
+            <div class="sensor-tile"><span>NO₂</span><strong id="no2-val">--</strong></div>
+            <div class="sensor-tile"><span>O₃</span><strong id="o3-val">--</strong></div>
           </div>
         </div>
       </section>
 
-      <!-- Right HUD: Quantified Impact & Gemini Action Command Center -->
-      <section class="hud-panel" aria-labelledby="plan-heading" aria-live="polite">
-        <div class="sec-label">
-          <span id="plan-heading">03 // GenAI Action &amp; Impact Matrix</span>
-          <span id="engine-label" style="color:var(--text-dim); font-size:0.68rem; text-transform:none;">Ready</span>
+      <!-- Right 3D Card: Quantified Eco Impact & Gemini Recommendations -->
+      <section class="card-3d tilt-card" aria-labelledby="plan-title" aria-live="polite">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+          <span class="sec-tag" id="plan-title" style="margin:0;">03 // GenAI Action &amp; Impact</span>
+          <span id="engine-label" style="font-size:0.72rem; font-weight:700; color:var(--sky);">Ready</span>
         </div>
 
-        <div id="status-msg" role="status" style="font-size:0.8rem; color:var(--cyan); margin-bottom:0.5rem;"></div>
+        <div id="status-msg" role="status" style="font-size:0.78rem; color:var(--emerald); font-weight:700; margin-bottom:0.45rem;"></div>
 
-        <div class="kpi-strip" aria-label="Projected Weekly Impact">
-          <div class="kpi-tile">
+        <div class="impact-trio" aria-label="Quantified Weekly Impact">
+          <div class="impact-card">
             <strong id="co2-saved">18.4 kg</strong>
-            <span>CO₂e Cut / Week</span>
+            <span>CO₂e Saved / Wk</span>
           </div>
-          <div class="kpi-tile">
+          <div class="impact-card">
             <strong id="pm-exposure">-48%</strong>
-            <span>Indoor PM2.5 Drop</span>
+            <span>Indoor PM2.5 Cut</span>
           </div>
-          <div class="kpi-tile">
+          <div class="impact-card">
             <strong id="health-score">+42 pts</strong>
-            <span>Lung Safety Index</span>
+            <span>Lung Health Gain</span>
           </div>
         </div>
 
@@ -408,10 +477,10 @@
 
         <div id="action-cards" class="cards-stack"></div>
 
-        <div class="hud-footer">
-          <span id="habit-progress">0 / 11 Habits Active</span>
+        <div class="panel-foot">
+          <span id="habit-progress">0 / 11 Eco Habits Active</span>
           <div style="display:flex; gap:0.75rem; align-items:center;">
-            <button type="button" class="cam-btn" id="copy-btn">Copy Report</button>
+            <button type="button" class="chip" id="copy-btn" style="padding:0.25rem 0.65rem;">Copy Plan</button>
             <a href="tests.html">Unit Tests</a>
           </div>
         </div>
@@ -419,7 +488,7 @@
     </main>
   </div>
 
-  <!-- Core Intelligence Module (Exposed globally for tests.html compatibility) -->
+  <!-- Core Intelligence Module (100% compatible with tests.html) -->
   <script>
     const AeroCare = (() => {
       function sanitizeText(str) {
@@ -429,11 +498,10 @@
       }
 
       function classifyAQI(usAqi) {
-        if (usAqi <= 50) return { label: 'Good — Clean Atmosphere', advisory: 'Low particulate density. Safe for outdoor exercise & window ventilation.', color: '#10b981', hex: 0x10b981, level: 'low' };
-        if (usAqi <= 100) return { label: 'Moderate — Light Urban Haze', advisory: 'Acceptable air quality; sensitive groups should limit prolonged roadside exertion.', color: '#f59e0b', hex: 0xf59e0b, level: 'moderate' };
-        if (usAqi <= 150) return { label: 'Unhealthy for Sensitive Groups', advisory: 'Children, seniors & asthma patients should wear N95 protection outdoors.', color: '#f97316', hex: 0xf97316, level: 'high' };
-        if (usAqi <= 200) return { label: 'Unhealthy — Winter Smog Layer', advisory: 'Thermal inversion trapping fine PM2.5 aerosols near ground level.', color: '#ef4444', hex: 0xef4444, level: 'severe' };
-        return { label: 'Hazardous — Severe Smog Vortex', advisory: 'Critical particulate load. Seal perimeter gaps & run continuous HEPA filtration.', color: '#dc2626', hex: 0xdc2626, level: 'hazardous' };
+        if (usAqi <= 50) return { label: 'Good — Clean Green Air', advisory: 'Fresh, clean air! Great for outdoor walks and natural cross-ventilation.', grad: 'linear-gradient(135deg, #10b981, #059669)', hex: 0x10b981, level: 'low' };
+        if (usAqi <= 120) return { label: 'Moderate — Yellow Haze', advisory: 'Moderate particulate levels; sensitive groups should limit prolonged roadside exertion.', grad: 'linear-gradient(135deg, #eab308, #f59e0b)', hex: 0xfacc15, level: 'moderate' };
+        if (usAqi <= 165) return { label: 'Unhealthy — Orange Smog', advisory: 'Children, seniors & asthma patients should wear N95 protection outdoors.', grad: 'linear-gradient(135deg, #f97316, #ea580c)', hex: 0xf97316, level: 'high' };
+        return { label: 'Severe — Red Smog Alert', advisory: 'Heavy winter smog layer trapped near ground. Seal gaps & run HEPA filtration.', grad: 'linear-gradient(135deg, #ef4444, #dc2626)', hex: 0xef4444, level: 'severe' };
       }
 
       function calculateImpactMetrics(commute, homeSetup, aqiLevel, carFreeDays = 3, filterHours = 8) {
@@ -447,8 +515,7 @@
         return {
           co2Weekly: `${co2.toFixed(1)} kg`,
           pmReduction: `-${pmDrop}%`,
-          safetyGain: `+${safety} pts`,
-          clearanceRatio: Math.min(0.85, (carFreeDays / 7) * 0.4 + (filterHours / 24) * 0.45)
+          safetyGain: `+${safety} pts`
         };
       }
 
@@ -459,7 +526,7 @@
         const geoData = await geoRes.json();
 
         if (!geoData.results || geoData.results.length === 0) {
-          return { name: cityName, country: 'Urban Sector', lat: 28.61, lon: 77.20, usAqi: 188, pm25: 106.4, pm10: 162.0, no2: 48.2, o3: 36.0 };
+          return { name: cityName, country: 'Global Sector', lat: 28.61, lon: 77.20, usAqi: 188, pm25: 106.4, pm10: 162.0, no2: 48.2, o3: 36.0 };
         }
 
         const place = geoData.results[0];
@@ -533,15 +600,15 @@ Context:
       }
 
       function generateOfflineFallbackPlan(profile, aq) {
-        const severe = aq.usAqi > 130;
+        const severe = aq.usAqi > 125;
         return {
-          engine: 'AeroCare Neural Engine (Add Gemini Key for Live LLM)',
+          engine: 'AeroCare Smart Engine (Add Gemini Key for Live LLM)',
           plan: {
             lowEmissionRoutines: [
               {
                 action: severe
-                  ? `Shift outdoor walks and errands in ${aq.name} to 1:30 PM–4:00 PM when solar warmth lifts winter boundary-layer smog.`
-                  : `Combine errands into a single midday loop and cut engine idling at signals longer than 15 seconds.`,
+                  ? `Shift outdoor walks and errands in ${aq.name} to 1:30 PM–4:00 PM when sunshine breaks winter thermal inversion.`
+                  : `Combine errands into one midday loop and switch off engines at traffic signals exceeding 15 seconds.`,
                 impact: 'Cuts personal PM2.5 inhalation by ~36% & saves 1.9 kg CO₂/wk'
               },
               {
@@ -555,7 +622,7 @@ Context:
             ],
             indoorAirHacks: [
               {
-                action: `Seal door under-gaps with damp towels or silicone weather-strips after 6:00 PM when ${aq.name} smog density peaks.`,
+                action: `Seal door under-gaps with damp towels or weather-strips after 6:00 PM when ${aq.name} smog density peaks.`,
                 impact: 'Blocks up to 48% of overnight outdoor PM2.5 infiltration'
               },
               {
@@ -563,7 +630,7 @@ Context:
                 impact: 'Prevents resuspension of 62% settled coarse PM10 dust'
               },
               {
-                action: `Run a HEPA purifier or DIY MERV-13 box-fan cube in bedrooms 60 minutes before sleep for a clean-air recovery zone.`,
+                action: `Run a HEPA purifier or DIY MERV-13 box-fan cube in bedrooms 60 minutes before sleep for a clean-air zone.`,
                 impact: 'Drops bedroom particulate load by 55–70%'
               }
             ],
@@ -583,11 +650,11 @@ Context:
             ],
             communityAction: [
               {
-                action: `Broadcast daily ${aq.name} AQI windows (${aq.usAqi} US AQI) in your society/college chat to coordinate shared morning commutes.`,
+                action: `Share daily ${aq.name} AQI windows (${aq.usAqi} US AQI) in your society/college chat to coordinate shared morning commutes.`,
                 impact: 'Removes 4–6 peak-hour vehicles per block, cutting street PM2.5'
               },
               {
-                action: `Enforce a zero-idling drop-off zone outside local schools and residential gates during winter mornings.`,
+                action: `Create a zero-idling drop-off zone outside local schools and apartment gates during winter mornings.`,
                 impact: 'Protects children from concentrated exhaust plumes at breathing height'
               }
             ]
@@ -601,7 +668,7 @@ Context:
     if (typeof window !== 'undefined') window.AeroCare = AeroCare;
   </script>
 
-  <!-- Three.js Real-Time 3D Atmospheric Globe & Particulate Smog Simulation -->
+  <!-- Three.js Interactive 3D Rotating Earth with Red / Yellow / Green Atmosphere Hotspots -->
   <script type="module">
     import * as THREE from 'three';
 
@@ -611,155 +678,199 @@ Context:
     renderer.setSize(window.innerWidth, window.innerHeight);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x030612, 0.045);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0.35, 6.8);
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 0.4, 7.6);
-
-    // Procedural Holographic Continent Texture for the 3D Planet
-    function createPlanetTexture() {
+    // Rich Procedural Earth Texture (Deep Azure Oceans + Emerald/Lush Continents + Desert Gold)
+    function createLivingEarthTexture() {
       const c = document.createElement('canvas');
-      c.width = 1024; c.height = 512;
+      c.width = 2048; c.height = 1024;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#040d21';
+
+      // Vibrant Ocean Gradient
+      const ocean = ctx.createLinearGradient(0, 0, 0, c.height);
+      ocean.addColorStop(0, '#0284c7');
+      ocean.addColorStop(0.5, '#0ea5e9');
+      ocean.addColorStop(1, '#0369a1');
+      ctx.fillStyle = ocean;
       ctx.fillRect(0, 0, c.width, c.height);
 
-      // Latitude / Longitude Grid Lines
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < c.width; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke(); }
-      for (let y = 0; y < c.height; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke(); }
+      // Subtle Latitude/Longitude Coordinate Grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1.5;
+      for (let x = 0; x < c.width; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke(); }
+      for (let y = 0; y < c.height; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke(); }
 
-      // Stylized Glowing Landmasses & Urban Heat Nodes
-      const blobs = [
-        [240, 170, 95], [290, 230, 65], [330, 340, 75], // Americas
-        [520, 160, 70], [540, 260, 85], [640, 180, 115], // Europe / Africa / Eurasia
-        [710, 225, 65], [780, 210, 80], [820, 355, 55]   // India / East Asia / Australia
+      // Organic Lush Continents (Emerald Greens + Warm Golden Plains)
+      const continents = [
+        // North America
+        { pts: [[310,220],[480,190],[560,290],[490,410],[390,390],[320,300]], color: '#10b981' },
+        // South America
+        { pts: [[560,520],[670,560],[690,720],[610,850],[550,690]], color: '#059669' },
+        // Europe
+        { pts: [[980,200],[1140,180],[1180,290],[1030,320],[960,260]], color: '#34d399' },
+        // Africa
+        { pts: [[990,360],[1170,380],[1220,580],[1110,740],[1010,590]], color: '#10b981' },
+        // Asia & India
+        { pts: [[1190,190],[1580,180],[1660,360],[1460,460],[1380,530],[1310,430],[1210,340]], color: '#059669' },
+        // Australia
+        { pts: [[1560,640],[1730,630],[1750,760],[1580,770]], color: '#34d399' }
       ];
-      blobs.forEach(([bx, by, r]) => {
-        const grad = ctx.createRadialGradient(bx, by, 5, bx, by, r);
-        grad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
-        grad.addColorStop(0.6, 'rgba(16, 185, 129, 0.25)');
-        grad.addColorStop(1, 'rgba(4, 13, 33, 0)');
-        ctx.fillStyle = grad;
+
+      continents.forEach(cont => {
+        ctx.save();
         ctx.beginPath();
-        ctx.arc(bx, by, r, 0, Math.PI * 2);
+        cont.pts.forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+        ctx.closePath();
+        ctx.fillStyle = cont.color;
+        ctx.shadowColor = 'rgba(255, 255, 255, 0.45)';
+        ctx.shadowBlur = 18;
         ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#a7f3d0';
+        ctx.stroke();
+        ctx.restore();
       });
 
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = THREE.RepeatWrapping;
-      return tex;
+      // Polar Ice Caps
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+      ctx.fillRect(0, 0, c.width, 55);
+      ctx.fillRect(0, c.height - 55, c.width, 55);
+
+      return new THREE.CanvasTexture(c);
     }
 
-    const planetGroup = new THREE.Group();
-    scene.add(planetGroup);
+    const earthPivot = new THREE.Group();
+    scene.add(earthPivot);
 
-    // Core 3D Globe
-    const globeGeo = new THREE.SphereGeometry(2.1, 64, 64);
-    const globeMat = new THREE.MeshStandardMaterial({
-      map: createPlanetTexture(),
-      roughness: 0.45,
-      metalness: 0.3,
-      emissive: new THREE.Color(0x071936),
-      emissiveIntensity: 0.8
-    });
-    const globeMesh = new THREE.Mesh(globeGeo, globeMat);
-    planetGroup.add(globeMesh);
+    // 1. Living Earth Sphere
+    const earthRadius = 2.05;
+    const earthMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(earthRadius, 64, 64),
+      new THREE.MeshStandardMaterial({
+        map: createLivingEarthTexture(),
+        roughness: 0.38,
+        metalness: 0.08
+      })
+    );
+    earthPivot.add(earthMesh);
 
-    // Wireframe Geodesic Shell
-    const wireGeo = new THREE.IcosahedronGeometry(2.16, 3);
-    const wireMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.12
-    });
-    const wireMesh = new THREE.Mesh(wireGeo, wireMat);
-    planetGroup.add(wireMesh);
+    // 2. Soft Translucent Cloud Layer
+    const cloudCanvas = document.createElement('canvas');
+    cloudCanvas.width = 1024; cloudCanvas.height = 512;
+    const cctx = cloudCanvas.getContext('2d');
+    for (let i = 0; i < 160; i++) {
+      const cx = Math.random() * 1024;
+      const cy = 60 + Math.random() * 390;
+      const r = 18 + Math.random() * 48;
+      const g = cctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+      g.addColorStop(0, 'rgba(255,255,255,0.42)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      cctx.fillStyle = g;
+      cctx.beginPath(); cctx.arc(cx, cy, r, 0, Math.PI * 2); cctx.fill();
+    }
+    const cloudMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(earthRadius + 0.045, 48, 48),
+      new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cloudCanvas), transparent: true, opacity: 0.72 })
+    );
+    earthPivot.add(cloudMesh);
 
-    // Atmospheric Fresnel Glow Halo
-    const atmoGeo = new THREE.SphereGeometry(2.38, 48, 48);
-    const atmoMat = new THREE.MeshBasicMaterial({
+    // 3. Dynamic Atmospheric Halo (Shifts smoothly between Green, Yellow, and Red!)
+    const haloMat = new THREE.MeshBasicMaterial({
       color: 0xef4444,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.24,
       side: THREE.BackSide
     });
-    const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
-    planetGroup.add(atmoMesh);
+    const haloMesh = new THREE.Mesh(new THREE.SphereGeometry(earthRadius + 0.22, 48, 48), haloMat);
+    earthPivot.add(haloMesh);
 
-    // Dual Orbital Scanner Rings
-    const ring1 = new THREE.Mesh(
-      new THREE.RingGeometry(2.75, 2.79, 96),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
-    );
-    ring1.rotation.x = Math.PI / 2.4;
-    planetGroup.add(ring1);
-
-    const ring2 = new THREE.Mesh(
-      new THREE.RingGeometry(3.15, 3.17, 96),
-      new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.22 })
-    );
-    ring2.rotation.x = -Math.PI / 3.1;
-    ring2.rotation.y = 0.4;
-    planetGroup.add(ring2);
-
-    // 2,500 Dynamic 3D PM2.5 Aerosol Particles
-    const PARTICLE_COUNT = 2500;
-    const pGeo = new THREE.BufferGeometry();
-    const pPositions = new Float32Array(PARTICLE_COUNT * 3);
-    const pBaseRadii = new Float32Array(PARTICLE_COUNT);
-    const pAngles = new Float32Array(PARTICLE_COUNT);
-    const pSpeeds = new Float32Array(PARTICLE_COUNT);
-
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
-      const r = 2.35 + Math.random() * 2.5;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos((Math.random() * 2) - 1);
-      pBaseRadii[i] = r;
-      pAngles[i] = theta;
-      pSpeeds[i] = 0.15 + Math.random() * 0.45;
-      pPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      pPositions[i * 3 + 1] = r * Math.cos(phi) * 0.72;
-      pPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    // Helper: Convert Lat/Lon to 3D Sphere Coordinates
+    function latLonToVec3(lat, lon, r) {
+      const phi = (90 - lat) * (Math.PI / 180);
+      const theta = (lon + 180) * (Math.PI / 180);
+      return new THREE.Vector3(
+        -r * Math.sin(phi) * Math.cos(theta),
+        r * Math.cos(phi),
+        r * Math.sin(phi) * Math.sin(theta)
+      );
     }
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
 
-    const pMat = new THREE.PointsMaterial({
-      color: 0xef4444,
-      size: 0.048,
-      transparent: true,
-      opacity: 0.78,
-      blending: THREE.AdditiveBlending
+    // 4. Global Red / Yellow / Green AQI Beacons & Atmospheric Plumes on the Earth
+    const globalHotspots = [
+      { name: 'New Delhi', lat: 28.61, lon: 77.20, color: 0xef4444, scale: 1.35 }, // Red (Severe)
+      { name: 'Lahore', lat: 31.52, lon: 74.35, color: 0xef4444, scale: 1.3 },     // Red (Severe)
+      { name: 'Beijing', lat: 39.90, lon: 116.40, color: 0xfacc15, scale: 1.1 },   // Yellow (Moderate)
+      { name: 'Cairo', lat: 30.04, lon: 31.23, color: 0xfacc15, scale: 1.05 },     // Yellow (Moderate)
+      { name: 'Los Angeles', lat: 34.05, lon: -118.24, color: 0xfacc15, scale: 1.0 }, // Yellow
+      { name: 'London', lat: 51.50, lon: -0.12, color: 0x10b981, scale: 1.15 },    // Green (Good)
+      { name: 'Chennai', lat: 13.08, lon: 80.27, color: 0x10b981, scale: 1.15 },    // Green (Good)
+      { name: 'Tokyo', lat: 35.67, lon: 139.65, color: 0x10b981, scale: 1.1 },     // Green (Good)
+      { name: 'Sao Paulo', lat: -23.55, lon: -46.63, color: 0x10b981, scale: 1.05 } // Green (Good)
+    ];
+
+    const beaconRings = [];
+    globalHotspots.forEach(spot => {
+      const pos = latLonToVec3(spot.lat, spot.lon, earthRadius + 0.03);
+      const normal = pos.clone().normalize();
+
+      // Glowing Core Beacon Sphere
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.065 * spot.scale, 16, 16),
+        new THREE.MeshBasicMaterial({ color: spot.color })
+      );
+      dot.position.copy(pos);
+      earthMesh.add(dot);
+
+      // Expanding Atmospheric Zone Ring (Red/Yellow/Green)
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.09 * spot.scale, 0.17 * spot.scale, 32),
+        new THREE.MeshBasicMaterial({ color: spot.color, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+      );
+      ring.position.copy(pos.clone().addScaledVector(normal, 0.015));
+      ring.lookAt(pos.clone().add(normal));
+      earthMesh.add(ring);
+      beaconRings.push({ ring, baseScale: spot.scale });
     });
-    const smogCloud = new THREE.Points(pGeo, pMat);
-    planetGroup.add(smogCloud);
 
-    // Lighting
-    scene.add(new THREE.AmbientLight(0x64748b, 1.4));
-    const keyLight = new THREE.DirectionalLight(0x38bdf8, 2.4);
-    keyLight.position.set(5, 4, 6);
-    scene.add(keyLight);
-    const rimLight = new THREE.PointLight(0x10b981, 3.5, 18);
-    rimLight.position.set(-5, -3, 4);
-    scene.add(rimLight);
+    // Active Selected City Target Pin (Dynamically moves & shifts Red/Yellow/Green!)
+    const activePinGroup = new THREE.Group();
+    const activeSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.095, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xef4444 })
+    );
+    const activeHalo = new THREE.Mesh(
+      new THREE.RingGeometry(0.14, 0.28, 36),
+      new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    activePinGroup.add(activeSphere);
+    activePinGroup.add(activeHalo);
+    earthMesh.add(activePinGroup);
 
-    // Interactive Camera & Smog State
-    const viewState = {
-      camMode: 'orbit',
-      targetZ: 7.6,
-      targetY: 0.4,
-      mouseX: 0,
-      mouseY: 0,
-      targetHex: new THREE.Color(0xef4444),
-      turbulence: 1.0,
-      clearance: 0.35
-    };
+    // Bright Sunlight & Sky Ambient Illumination
+    scene.add(new THREE.AmbientLight(0xffffff, 1.55));
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.1);
+    sunLight.position.set(6, 5, 7);
+    scene.add(sunLight);
+    const bounceLight = new THREE.DirectionalLight(0x6ee7b7, 0.9);
+    bounceLight.position.set(-5, -4, 4);
+    scene.add(bounceLight);
 
-    window.addEventListener('mousemove', (e) => {
-      viewState.mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
-      viewState.mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+    // Interactive Drag-to-Rotate + Auto-Spin + Smooth Target Focus
+    let isDragging = false;
+    let prevX = 0, prevY = 0;
+    let rotVelY = 0.0035;
+    let targetHex = new THREE.Color(0xef4444);
+
+    canvas.addEventListener('pointerdown', (e) => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+    window.addEventListener('pointerup', () => { isDragging = false; });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      prevX = e.clientX; prevY = e.clientY;
+      earthPivot.rotation.y += dx * 0.006;
+      earthPivot.rotation.x = Math.max(-0.65, Math.min(0.65, earthPivot.rotation.x + dy * 0.005));
     });
 
     window.addEventListener('resize', () => {
@@ -768,49 +879,63 @@ Context:
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Animation Loop
+    // Subtle 3D Tilt Effect on Floating Glass Cards (Antigravity-style spatial depth)
+    document.querySelectorAll('.tilt-card').forEach(card => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = `rotateY(${x * 5}deg) rotateX(${-y * 5}deg) translateY(-2px)`;
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'rotateY(0deg) rotateX(0deg) translateY(0px)';
+      });
+    });
+
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
-      const dt = clock.getDelta();
-      const elapsed = clock.getElapsedTime();
+      const t = clock.getElapsedTime();
 
-      globeMesh.rotation.y += dt * 0.14;
-      wireMesh.rotation.y -= dt * 0.08;
-      ring1.rotation.z += dt * 0.22;
-      ring2.rotation.z -= dt * 0.16;
-
-      // Smoothly interpolate particle & atmosphere colors
-      pMat.color.lerp(viewState.targetHex, 0.06);
-      atmoMat.color.lerp(viewState.targetHex, 0.06);
-      pMat.opacity = Math.max(0.22, 0.85 - viewState.clearance * 0.55);
-
-      // Animate 3D aerosol swirl
-      const posAttr = pGeo.attributes.position;
-      for (let i = 0; i < PARTICLE_COUNT; i++) {
-        pAngles[i] += dt * pSpeeds[i] * viewState.turbulence;
-        const r = pBaseRadii[i] * (1 + viewState.clearance * 0.35);
-        const y = posAttr.getY(i);
-        posAttr.setX(i, Math.cos(pAngles[i]) * r * 0.92);
-        posAttr.setZ(i, Math.sin(pAngles[i]) * r * 0.92);
-        posAttr.setY(i, y + Math.sin(elapsed * 1.5 + i) * 0.0015);
+      if (!isDragging) {
+        earthPivot.rotation.y += rotVelY;
       }
-      posAttr.needsUpdate = true;
+      cloudMesh.rotation.y += 0.0008;
 
-      // Smooth Camera Transitions & Mouse Parallax
-      camera.position.z += (viewState.targetZ - camera.position.z) * 0.06;
-      camera.position.x += (viewState.mouseX * 1.15 - camera.position.x) * 0.05;
-      camera.position.y += ((viewState.targetY - viewState.mouseY * 0.75) - camera.position.y) * 0.05;
-      camera.lookAt(0, 0, 0);
+      // Pulse Red/Yellow/Green AQI Rings
+      beaconRings.forEach((b, idx) => {
+        const s = 1 + Math.sin(t * 2.8 + idx) * 0.18;
+        b.ring.scale.set(s, s, 1);
+      });
+      const activePulse = 1 + Math.sin(t * 4.0) * 0.25;
+      activeHalo.scale.set(activePulse, activePulse, 1);
+
+      haloMat.color.lerp(targetHex, 0.07);
+      activeSphere.material.color.lerp(targetHex, 0.1);
+      activeHalo.material.color.lerp(targetHex, 0.1);
 
       renderer.render(scene, camera);
     }
     animate();
 
-    // UI & Telemetry Controller
+    // Update Earth Beacon Position & Color for Selected City
+    function focusEarthOnCity(lat, lon, colorHex) {
+      const pos = latLonToVec3(lat, lon, earthRadius + 0.04);
+      const normal = pos.clone().normalize();
+      activePinGroup.position.copy(pos);
+      activeHalo.lookAt(pos.clone().add(normal));
+      targetHex.setHex(colorHex);
+
+      // Gently align globe longitude toward camera
+      const targetRotY = -(lon + 90) * (Math.PI / 180);
+      earthPivot.rotation.y = targetRotY;
+      earthPivot.rotation.x = (lat * 0.45) * (Math.PI / 180);
+    }
+
+    // App State & Telemetry Controller
     const appState = {
       currentTab: 'lowEmissionRoutines',
-      currentAq: { name: 'New Delhi', country: 'India', usAqi: 188, pm25: 106.4, pm10: 162.0, no2: 48.2, o3: 36.0 },
+      currentAq: { name: 'New Delhi', country: 'India', lat: 28.61, lon: 77.20, usAqi: 188, pm25: 106.4, pm10: 162.0, no2: 48.2, o3: 36.0 },
       currentPlan: null,
       completedIds: new Set()
     };
@@ -830,12 +955,6 @@ Context:
       document.getElementById('co2-saved').textContent = kpi.co2Weekly;
       document.getElementById('pm-exposure').textContent = kpi.pmReduction;
       document.getElementById('health-score').textContent = kpi.safetyGain;
-
-      // Dynamically clear 3D smog particles as user increases clean-air habits!
-      viewState.clearance = kpi.clearanceRatio;
-      if (viewState.camMode === 'clean') {
-        viewState.targetHex.setHex(0x10b981);
-      }
     }
 
     function renderCards() {
@@ -849,17 +968,17 @@ Context:
         const checked = appState.completedIds.has(id);
         return `
           <div class="act-card ${checked ? 'done' : ''}">
-            <input type="checkbox" class="act-check" id="chk-${id}" data-id="${id}" ${checked ? 'checked' : ''} aria-label="Activate habit" />
+            <input type="checkbox" class="act-check" id="chk-${id}" data-id="${id}" ${checked ? 'checked' : ''} aria-label="Activate eco habit" />
             <div class="act-body">
-              <label for="chk-${id}" style="cursor:pointer; font-weight:500;"><p>${s(item.action)}</p></label>
-              <span class="impact-pill">Impact: ${s(item.impact)}</span>
+              <label for="chk-${id}" style="cursor:pointer;"><p>${s(item.action)}</p></label>
+              <span class="eco-tag">Direct Impact: ${s(item.impact)}</span>
             </div>
           </div>
         `;
       }).join('');
 
       const total = Object.values(appState.currentPlan).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
-      document.getElementById('habit-progress').textContent = `${appState.completedIds.size} / ${total} Habits Active`;
+      document.getElementById('habit-progress').textContent = `${appState.completedIds.size} / ${total} Eco Habits Active`;
     }
 
     async function executeAnalysis() {
@@ -871,11 +990,11 @@ Context:
 
       const btn = document.getElementById('generate-btn');
       const statusEl = document.getElementById('status-msg');
-      if (!city) { statusEl.textContent = 'Enter a target city name.'; return; }
+      if (!city) { statusEl.textContent = 'Please enter a city name.'; return; }
 
       btn.disabled = true;
-      btn.textContent = 'Scanning Atmosphere & Gemini...';
-      statusEl.textContent = `Locking satellite & ground telemetry for ${city}...`;
+      btn.textContent = 'Scanning Earth & Gemini AI...';
+      statusEl.textContent = `Syncing live air telemetry for ${city}...`;
 
       try {
         const aq = await window.AeroCare.fetchLiveAirQuality(city);
@@ -885,7 +1004,6 @@ Context:
 
         let result;
         if (apiKey) {
-          document.getElementById('ai-pill').textContent = 'GEMINI 3.8 ACTIVE';
           try {
             const prompt = window.AeroCare.buildPrompt(profile, aq);
             result = await window.AeroCare.callGeminiAPI(apiKey, prompt);
@@ -900,22 +1018,16 @@ Context:
         appState.currentPlan = result.plan;
         appState.completedIds.clear();
 
-        // Update 3D Scene Aesthetics to match live AQI severity
-        if (viewState.camMode !== 'clean') {
-          viewState.targetHex.setHex(meta.hex);
-        }
-        viewState.turbulence = aq.usAqi > 150 ? 1.65 : aq.usAqi > 90 ? 1.0 : 0.55;
+        // Rotate 3D Earth & Highlight Zone in Red / Yellow / Green
+        focusEarthOnCity(aq.lat, aq.lon, meta.hex);
 
-        // Update Spatial HUD
         document.getElementById('location-title').textContent = `${aq.name}${aq.country ? ', ' + aq.country : ''}`;
         document.getElementById('health-advisory').textContent = meta.advisory;
         const badge = document.getElementById('severity-badge');
-        badge.textContent = `US AQI ${aq.usAqi} • ${meta.level.toUpperCase()}`;
-        badge.style.color = meta.color;
-        badge.style.borderColor = meta.color;
+        badge.textContent = `US AQI ${aq.usAqi} • ${meta.label}`;
+        badge.style.background = meta.grad;
 
         document.getElementById('aqi-value').textContent = aq.usAqi;
-        document.getElementById('aqi-value').style.color = meta.color;
         document.getElementById('pm25-val').textContent = `${aq.pm25}µg`;
         document.getElementById('pm10-val').textContent = `${aq.pm10}µg`;
         document.getElementById('no2-val').textContent = `${aq.no2}µg`;
@@ -926,45 +1038,23 @@ Context:
         renderCards();
         statusEl.textContent = '';
       } catch (err) {
-        statusEl.textContent = `Telemetry Notice: ${err.message}`;
+        statusEl.textContent = `Notice: ${err.message}`;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Synthesize 3D Smog Action Plan';
+        btn.textContent = '✨ Synthesize Eco & Air Action Plan';
       }
     }
 
-    // Bind Controls
     document.getElementById('advisor-form').addEventListener('submit', (e) => { e.preventDefault(); executeAnalysis(); });
     document.getElementById('carFreeDays').addEventListener('input', syncSimulator);
     document.getElementById('filterHours').addEventListener('input', syncSimulator);
 
-    document.querySelectorAll('.chip').forEach(chip => {
+    document.querySelectorAll('.chip[data-city]').forEach(chip => {
       chip.addEventListener('click', () => {
-        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.chip[data-city]').forEach(c => c.classList.remove('active'));
         chip.classList.add('active');
         document.getElementById('city').value = chip.dataset.city;
         executeAnalysis();
-      });
-    });
-
-    document.querySelectorAll('.cam-btn[data-cam]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.cam-btn[data-cam]').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const mode = btn.dataset.cam;
-        viewState.camMode = mode;
-        const meta = window.AeroCare.classifyAQI(appState.currentAq.usAqi);
-        if (mode === 'orbit') {
-          viewState.targetZ = 7.6; viewState.targetY = 0.4;
-          viewState.targetHex.setHex(meta.hex);
-        } else if (mode === 'vortex') {
-          viewState.targetZ = 4.6; viewState.targetY = 0.15;
-          viewState.targetHex.setHex(meta.hex);
-        } else if (mode === 'clean') {
-          viewState.targetZ = 6.2; viewState.targetY = 0.3;
-          viewState.targetHex.setHex(0x10b981);
-          viewState.clearance = 0.85;
-        }
       });
     });
 
@@ -996,7 +1086,7 @@ Context:
       navigator.clipboard.writeText(report);
       const btn = document.getElementById('copy-btn');
       btn.textContent = 'Copied!';
-      setTimeout(() => { btn.textContent = 'Copy Report'; }, 2000);
+      setTimeout(() => { btn.textContent = 'Copy Plan'; }, 2000);
     });
 
     window.addEventListener('DOMContentLoaded', executeAnalysis);
