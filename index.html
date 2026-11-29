@@ -237,4 +237,769 @@
     }
     .tab-btn:hover { color: #fff; background: rgba(51, 65, 85, 0.45); }
     .tab-btn.active {
-      background:
+      background: rgba(56, 189, 248, 0.2); color: var(--cyan); border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .cards-stack { display: grid; gap: 0.68rem; max-height: 360px; overflow-y: auto; padding-right: 0.2rem; }
+    .act-card {
+      display: flex; gap: 0.7rem; align-items: flex-start;
+      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px; padding: 0.82rem; transition: border-color 0.2s;
+    }
+    .act-card:hover { border-color: var(--cyan); }
+    .act-card.done { opacity: 0.6; border-color: var(--emerald); }
+    .act-check { width: 18px; height: 18px; margin-top: 0.15rem; accent-color: var(--emerald); cursor: pointer; flex-shrink: 0; }
+    .act-body p { font-size: 0.85rem; color: #f1f5f9; margin-bottom: 0.38rem; }
+    .impact-pill {
+      display: inline-block; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7; padding: 0.16rem 0.52rem; border-radius: 6px; font-size: 0.72rem; font-weight: 700;
+    }
+
+    .hud-footer {
+      margin-top: 0.85rem; padding-top: 0.7rem; border-top: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-dim);
+    }
+    .hud-footer a { color: var(--cyan); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <a href="#main-hud" class="skip-link">Skip to spatial dashboard</a>
+
+  <!-- Live Interactive 3D WebGL Canvas -->
+  <canvas id="webgl-canvas" aria-label="Interactive 3D Atmospheric Earth and Particulate Smog Simulation"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div class="hud-wrapper" id="main-hud">
+    <!-- Top Glass Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="orb-logo" aria-hidden="true">3D</div>
+        <div>
+          <h1>AEROCARE 3D // SPATIAL AIR INTELLIGENCE</h1>
+          <p>Real-Time WebGL Atmospheric Telemetry + Google Gemini GenAI Smog Command Center</p>
+        </div>
+      </div>
+      <div class="cam-controls" role="group" aria-label="3D Camera View Modes">
+        <button type="button" class="cam-btn active" data-cam="orbit">3D Orbital Globe</button>
+        <button type="button" class="cam-btn" data-cam="vortex">Smog Particle Vortex</button>
+        <button type="button" class="cam-btn" data-cam="clean">Clean-Air Projection</button>
+      </div>
+    </header>
+
+    <!-- 3-Column Spatial Interface -->
+    <main class="spatial-grid">
+      <!-- Left HUD: Location, Gemini Key & 3D Smog Simulator -->
+      <aside class="hud-panel" aria-labelledby="ctrl-heading">
+        <div class="sec-label">
+          <span id="ctrl-heading">01 // Target &amp; Profile</span>
+          <span id="ai-pill" style="color:var(--emerald); font-size:0.7rem;">LIVE TELEMETRY</span>
+        </div>
+
+        <div class="city-chips" role="group" aria-label="Quick City Telemetry Presets">
+          <button type="button" class="chip active" data-city="New Delhi">New Delhi</button>
+          <button type="button" class="chip" data-city="Lahore">Lahore</button>
+          <button type="button" class="chip" data-city="Beijing">Beijing</button>
+          <button type="button" class="chip" data-city="Chennai">Chennai</button>
+          <button type="button" class="chip" data-city="London">London</button>
+        </div>
+
+        <form id="advisor-form" novalidate>
+          <label for="city">City / Urban Sector *</label>
+          <input id="city" name="city" type="text" value="New Delhi" required aria-required="true" placeholder="Any city worldwide..." />
+
+          <label for="household">Household Vulnerability</label>
+          <select id="household" name="household">
+            <option value="Family with young children & elderly">Family with children &amp; seniors</option>
+            <option value="Daily office & university commuters">Daily commuters (office / college)</option>
+            <option value="Individual with asthma or respiratory sensitivity">Asthma / respiratory sensitivity</option>
+            <option value="Residential apartment community / RWA">Apartment society / community</option>
+          </select>
+
+          <label for="commute">Daily Mobility Mode</label>
+          <select id="commute" name="commute">
+            <option value="Petrol car / two-wheeler">Petrol car / two-wheeler</option>
+            <option value="Public transit / metro + walking">Metro / bus + walking</option>
+            <option value="Work / study from home">Mostly indoors / WFH</option>
+          </select>
+
+          <label for="homeSetup">Home Heating &amp; Cooking</label>
+          <select id="homeSetup" name="homeSetup">
+            <option value="LPG stove + electric room heater">LPG stove + electric heater</option>
+            <option value="Induction cooking + natural ventilation">Induction + window ventilation</option>
+            <option value="Solid fuel / incense / open balcony">Incense / coils + open balcony</option>
+          </select>
+
+          <label for="apiKey">Gemini API Key <span style="font-weight:400; color:var(--text-dim);">(Session memory only)</span></label>
+          <input id="apiKey" name="apiKey" type="password" autocomplete="off" placeholder="AIzaSy... (or use Smart Engine)" />
+
+          <button type="submit" class="btn-launch" id="generate-btn">Synthesize 3D Smog Action Plan</button>
+        </form>
+
+        <!-- Interactive 3D Particle Clearing Simulator -->
+        <div class="sim-box" aria-labelledby="sim-heading">
+          <div class="sec-label" style="margin-bottom:0.55rem;">
+            <span id="sim-heading">02 // 3D Smog Reduction Simulator</span>
+          </div>
+          <div class="slider-meta">
+            <label for="carFreeDays" style="margin:0;">Car-Free Days / Week</label>
+            <strong id="carFreeVal">3 days</strong>
+          </div>
+          <input type="range" id="carFreeDays" min="0" max="7" value="3" />
+
+          <div class="slider-meta">
+            <label for="filterHours" style="margin:0;">HEPA / MERV-13 Filtration / Day</label>
+            <strong id="filterVal">8 hrs</strong>
+          </div>
+          <input type="range" id="filterHours" min="0" max="24" value="8" />
+        </div>
+      </aside>
+
+      <!-- Center Open Viewport Window: Live 3D Globe + Floating Telemetry Strip -->
+      <section class="center-stage" aria-label="3D Atmospheric Viewport & Live Sensors">
+        <div class="stage-top-hud">
+          <div class="stage-city">
+            <h2 id="location-title">New Delhi, India</h2>
+            <p id="health-advisory">Drag or move cursor to orbit 3D atmospheric particulate field...</p>
+          </div>
+          <span class="aqi-pill" id="severity-badge">US AQI --</span>
+        </div>
+
+        <div class="stage-bottom-hud">
+          <div class="telemetry-row" aria-label="Atmospheric Sensor Array">
+            <div class="t-cell"><span>US AQI</span><strong id="aqi-value">--</strong></div>
+            <div class="t-cell"><span>PM2.5</span><strong id="pm25-val">--</strong></div>
+            <div class="t-cell"><span>PM10</span><strong id="pm10-val">--</strong></div>
+            <div class="t-cell"><span>NO₂</span><strong id="no2-val">--</strong></div>
+            <div class="t-cell"><span>O₃</span><strong id="o3-val">--</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right HUD: Quantified Impact & Gemini Action Command Center -->
+      <section class="hud-panel" aria-labelledby="plan-heading" aria-live="polite">
+        <div class="sec-label">
+          <span id="plan-heading">03 // GenAI Action &amp; Impact Matrix</span>
+          <span id="engine-label" style="color:var(--text-dim); font-size:0.68rem; text-transform:none;">Ready</span>
+        </div>
+
+        <div id="status-msg" role="status" style="font-size:0.8rem; color:var(--cyan); margin-bottom:0.5rem;"></div>
+
+        <div class="kpi-strip" aria-label="Projected Weekly Impact">
+          <div class="kpi-tile">
+            <strong id="co2-saved">18.4 kg</strong>
+            <span>CO₂e Cut / Week</span>
+          </div>
+          <div class="kpi-tile">
+            <strong id="pm-exposure">-48%</strong>
+            <span>Indoor PM2.5 Drop</span>
+          </div>
+          <div class="kpi-tile">
+            <strong id="health-score">+42 pts</strong>
+            <span>Lung Safety Index</span>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Action Categories">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="lowEmissionRoutines">Routines</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="indoorAirHacks">Indoor Hacks</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sustainableAlternatives">Eco Swaps</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="communityAction">Community</button>
+        </div>
+
+        <div id="action-cards" class="cards-stack"></div>
+
+        <div class="hud-footer">
+          <span id="habit-progress">0 / 11 Habits Active</span>
+          <div style="display:flex; gap:0.75rem; align-items:center;">
+            <button type="button" class="cam-btn" id="copy-btn">Copy Report</button>
+            <a href="tests.html">Unit Tests</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Core Intelligence Module (Exposed globally for tests.html compatibility) -->
+  <script>
+    const AeroCare = (() => {
+      function sanitizeText(str) {
+        const div = document.createElement('div');
+        div.textContent = String(str ?? '');
+        return div.innerHTML;
+      }
+
+      function classifyAQI(usAqi) {
+        if (usAqi <= 50) return { label: 'Good — Clean Atmosphere', advisory: 'Low particulate density. Safe for outdoor exercise & window ventilation.', color: '#10b981', hex: 0x10b981, level: 'low' };
+        if (usAqi <= 100) return { label: 'Moderate — Light Urban Haze', advisory: 'Acceptable air quality; sensitive groups should limit prolonged roadside exertion.', color: '#f59e0b', hex: 0xf59e0b, level: 'moderate' };
+        if (usAqi <= 150) return { label: 'Unhealthy for Sensitive Groups', advisory: 'Children, seniors & asthma patients should wear N95 protection outdoors.', color: '#f97316', hex: 0xf97316, level: 'high' };
+        if (usAqi <= 200) return { label: 'Unhealthy — Winter Smog Layer', advisory: 'Thermal inversion trapping fine PM2.5 aerosols near ground level.', color: '#ef4444', hex: 0xef4444, level: 'severe' };
+        return { label: 'Hazardous — Severe Smog Vortex', advisory: 'Critical particulate load. Seal perimeter gaps & run continuous HEPA filtration.', color: '#dc2626', hex: 0xdc2626, level: 'hazardous' };
+      }
+
+      function calculateImpactMetrics(commute, homeSetup, aqiLevel, carFreeDays = 3, filterHours = 8) {
+        const baseCo2 = commute.includes('Petrol') ? 7.5 : commute.includes('Public') ? 4.0 : 2.5;
+        const co2 = baseCo2 + (carFreeDays * 2.4);
+        let pmDrop = 18 + Math.round(filterHours * 1.6);
+        if (homeSetup.includes('Solid') || homeSetup.includes('LPG')) pmDrop += 10;
+        if (aqiLevel === 'severe' || aqiLevel === 'hazardous') pmDrop += 8;
+        pmDrop = Math.min(pmDrop, 72);
+        const safety = Math.min(95, 20 + (carFreeDays * 3) + Math.round(filterHours * 1.4));
+        return {
+          co2Weekly: `${co2.toFixed(1)} kg`,
+          pmReduction: `-${pmDrop}%`,
+          safetyGain: `+${safety} pts`,
+          clearanceRatio: Math.min(0.85, (carFreeDays / 7) * 0.4 + (filterHours / 24) * 0.45)
+        };
+      }
+
+      async function fetchLiveAirQuality(cityName) {
+        const cleanCity = encodeURIComponent(cityName.trim());
+        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${cleanCity}&count=1&language=en&format=json`);
+        if (!geoRes.ok) throw new Error('Geocoding API unavailable');
+        const geoData = await geoRes.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+          return { name: cityName, country: 'Urban Sector', lat: 28.61, lon: 77.20, usAqi: 188, pm25: 106.4, pm10: 162.0, no2: 48.2, o3: 36.0 };
+        }
+
+        const place = geoData.results[0];
+        const aqRes = await fetch(
+          `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${place.latitude}&longitude=${place.longitude}&current=us_aqi,pm10,pm2_5,nitrogen_dioxide,ozone`
+        );
+        if (!aqRes.ok) throw new Error('Air quality telemetry unavailable');
+        const aqData = await aqRes.json();
+        const cur = aqData.current || {};
+
+        return {
+          name: place.name,
+          country: place.country || '',
+          lat: place.latitude,
+          lon: place.longitude,
+          usAqi: Math.round(cur.us_aqi ?? 156),
+          pm25: Number((cur.pm2_5 ?? 74.0).toFixed(1)),
+          pm10: Number((cur.pm10 ?? 120.0).toFixed(1)),
+          no2: Number((cur.nitrogen_dioxide ?? 35.0).toFixed(1)),
+          o3: Number((cur.ozone ?? 40.0).toFixed(1))
+        };
+      }
+
+      function buildPrompt(profile, aq) {
+        return `You are an expert Urban Environmental Health & Sustainability Advisor.
+Generate a highly practical, empathetic, location-tailored winter smog & low-emission action plan in valid JSON ONLY (no markdown fences) matching this exact schema:
+{
+  "lowEmissionRoutines": [{"action": "...", "impact": "..."}],
+  "indoorAirHacks": [{"action": "...", "impact": "..."}],
+  "sustainableAlternatives": [{"action": "...", "impact": "..."}],
+  "communityAction": [{"action": "...", "impact": "..."}]
+}
+Provide 3 actionable items per category (and 2 for communityAction). Keep each action crisp (1-2 sentences) and quantify every "impact" clearly (e.g., % PM2.5 drop, kg CO2 saved/week, respiratory benefit).
+Context:
+- Location: ${aq.name}, ${aq.country} (Live US AQI: ${aq.usAqi}, PM2.5: ${aq.pm25} µg/m³, PM10: ${aq.pm10} µg/m³, NO2: ${aq.no2} µg/m³)
+- Household: ${profile.household}
+- Mobility: ${profile.commute}
+- Cooking/Heating: ${profile.homeSetup}`;
+      }
+
+      async function callGeminiAPI(apiKey, promptText) {
+        const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+        let lastErr = null;
+        for (const model of models) {
+          try {
+            const res = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey.trim() },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: promptText }] }],
+                  generationConfig: { temperature: 0.4, responseMimeType: 'application/json' }
+                })
+              }
+            );
+            if (!res.ok) throw new Error(`${model} HTTP ${res.status}`);
+            const data = await res.json();
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('Empty Gemini response');
+            const parsed = JSON.parse(rawText);
+            if (parsed.communityAction && !Array.isArray(parsed.communityAction)) {
+              parsed.communityAction = [parsed.communityAction];
+            }
+            return { plan: parsed, engine: `Google Gemini (${model})` };
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        throw lastErr;
+      }
+
+      function generateOfflineFallbackPlan(profile, aq) {
+        const severe = aq.usAqi > 130;
+        return {
+          engine: 'AeroCare Neural Engine (Add Gemini Key for Live LLM)',
+          plan: {
+            lowEmissionRoutines: [
+              {
+                action: severe
+                  ? `Shift outdoor walks and errands in ${aq.name} to 1:30 PM–4:00 PM when solar warmth lifts winter boundary-layer smog.`
+                  : `Combine errands into a single midday loop and cut engine idling at signals longer than 15 seconds.`,
+                impact: 'Cuts personal PM2.5 inhalation by ~36% & saves 1.9 kg CO₂/wk'
+              },
+              {
+                action: `Swap solo ${profile.commute.toLowerCase()} commutes 3 days/week for metro transit, carpools, or remote work blocks.`,
+                impact: 'Eliminates ~7.2 kg tailpipe CO₂ & 4.8 g NOx weekly'
+              },
+              {
+                action: `Pre-soak lentils/grains and cook with pressure lids during stagnant evening hours to shorten stove burn time.`,
+                impact: 'Reduces kitchen fuel burn & indoor NO₂ spikes by ~28%'
+              }
+            ],
+            indoorAirHacks: [
+              {
+                action: `Seal door under-gaps with damp towels or silicone weather-strips after 6:00 PM when ${aq.name} smog density peaks.`,
+                impact: 'Blocks up to 48% of overnight outdoor PM2.5 infiltration'
+              },
+              {
+                action: `Use wet microfiber mopping instead of dry sweeping and run kitchen exhaust 10 minutes post-cooking.`,
+                impact: 'Prevents resuspension of 62% settled coarse PM10 dust'
+              },
+              {
+                action: `Run a HEPA purifier or DIY MERV-13 box-fan cube in bedrooms 60 minutes before sleep for a clean-air recovery zone.`,
+                impact: 'Drops bedroom particulate load by 55–70%'
+              }
+            ],
+            sustainableAlternatives: [
+              {
+                action: `Replace incense sticks, mosquito coils, and paraffin candles with ultrasonic water diffusers or neem vaporizers.`,
+                impact: 'Eliminates a primary indoor ultrafine PM2.5 & VOC source'
+              },
+              {
+                action: `Compost dry winter leaves and garden litter in aerated community bins instead of open backyard burning.`,
+                impact: 'Prevents ~14 kg of toxic black-carbon smoke per household/mo'
+              },
+              {
+                action: `Switch from open-coil heaters to thermostat-controlled oil radiators to maintain warmth without drying airways.`,
+                impact: 'Cuts peak electricity draw by ~20% while protecting lung mucosa'
+              }
+            ],
+            communityAction: [
+              {
+                action: `Broadcast daily ${aq.name} AQI windows (${aq.usAqi} US AQI) in your society/college chat to coordinate shared morning commutes.`,
+                impact: 'Removes 4–6 peak-hour vehicles per block, cutting street PM2.5'
+              },
+              {
+                action: `Enforce a zero-idling drop-off zone outside local schools and residential gates during winter mornings.`,
+                impact: 'Protects children from concentrated exhaust plumes at breathing height'
+              }
+            ]
+          }
+        };
+      }
+
+      return { sanitizeText, classifyAQI, calculateImpactMetrics, fetchLiveAirQuality, buildPrompt, callGeminiAPI, generateOfflineFallbackPlan };
+    })();
+
+    if (typeof window !== 'undefined') window.AeroCare = AeroCare;
+  </script>
+
+  <!-- Three.js Real-Time 3D Atmospheric Globe & Particulate Smog Simulation -->
+  <script type="module">
+    import * as THREE from 'three';
+
+    const canvas = document.getElementById('webgl-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x030612, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0.4, 7.6);
+
+    // Procedural Holographic Continent Texture for the 3D Planet
+    function createPlanetTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#040d21';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // Latitude / Longitude Grid Lines
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < c.width; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke(); }
+      for (let y = 0; y < c.height; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke(); }
+
+      // Stylized Glowing Landmasses & Urban Heat Nodes
+      const blobs = [
+        [240, 170, 95], [290, 230, 65], [330, 340, 75], // Americas
+        [520, 160, 70], [540, 260, 85], [640, 180, 115], // Europe / Africa / Eurasia
+        [710, 225, 65], [780, 210, 80], [820, 355, 55]   // India / East Asia / Australia
+      ];
+      blobs.forEach(([bx, by, r]) => {
+        const grad = ctx.createRadialGradient(bx, by, 5, bx, by, r);
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+        grad.addColorStop(0.6, 'rgba(16, 185, 129, 0.25)');
+        grad.addColorStop(1, 'rgba(4, 13, 33, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(bx, by, r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const planetGroup = new THREE.Group();
+    scene.add(planetGroup);
+
+    // Core 3D Globe
+    const globeGeo = new THREE.SphereGeometry(2.1, 64, 64);
+    const globeMat = new THREE.MeshStandardMaterial({
+      map: createPlanetTexture(),
+      roughness: 0.45,
+      metalness: 0.3,
+      emissive: new THREE.Color(0x071936),
+      emissiveIntensity: 0.8
+    });
+    const globeMesh = new THREE.Mesh(globeGeo, globeMat);
+    planetGroup.add(globeMesh);
+
+    // Wireframe Geodesic Shell
+    const wireGeo = new THREE.IcosahedronGeometry(2.16, 3);
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.12
+    });
+    const wireMesh = new THREE.Mesh(wireGeo, wireMat);
+    planetGroup.add(wireMesh);
+
+    // Atmospheric Fresnel Glow Halo
+    const atmoGeo = new THREE.SphereGeometry(2.38, 48, 48);
+    const atmoMat = new THREE.MeshBasicMaterial({
+      color: 0xef4444,
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.BackSide
+    });
+    const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
+    planetGroup.add(atmoMesh);
+
+    // Dual Orbital Scanner Rings
+    const ring1 = new THREE.Mesh(
+      new THREE.RingGeometry(2.75, 2.79, 96),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
+    );
+    ring1.rotation.x = Math.PI / 2.4;
+    planetGroup.add(ring1);
+
+    const ring2 = new THREE.Mesh(
+      new THREE.RingGeometry(3.15, 3.17, 96),
+      new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.22 })
+    );
+    ring2.rotation.x = -Math.PI / 3.1;
+    ring2.rotation.y = 0.4;
+    planetGroup.add(ring2);
+
+    // 2,500 Dynamic 3D PM2.5 Aerosol Particles
+    const PARTICLE_COUNT = 2500;
+    const pGeo = new THREE.BufferGeometry();
+    const pPositions = new Float32Array(PARTICLE_COUNT * 3);
+    const pBaseRadii = new Float32Array(PARTICLE_COUNT);
+    const pAngles = new Float32Array(PARTICLE_COUNT);
+    const pSpeeds = new Float32Array(PARTICLE_COUNT);
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const r = 2.35 + Math.random() * 2.5;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos((Math.random() * 2) - 1);
+      pBaseRadii[i] = r;
+      pAngles[i] = theta;
+      pSpeeds[i] = 0.15 + Math.random() * 0.45;
+      pPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      pPositions[i * 3 + 1] = r * Math.cos(phi) * 0.72;
+      pPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+
+    const pMat = new THREE.PointsMaterial({
+      color: 0xef4444,
+      size: 0.048,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending
+    });
+    const smogCloud = new THREE.Points(pGeo, pMat);
+    planetGroup.add(smogCloud);
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0x64748b, 1.4));
+    const keyLight = new THREE.DirectionalLight(0x38bdf8, 2.4);
+    keyLight.position.set(5, 4, 6);
+    scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x10b981, 3.5, 18);
+    rimLight.position.set(-5, -3, 4);
+    scene.add(rimLight);
+
+    // Interactive Camera & Smog State
+    const viewState = {
+      camMode: 'orbit',
+      targetZ: 7.6,
+      targetY: 0.4,
+      mouseX: 0,
+      mouseY: 0,
+      targetHex: new THREE.Color(0xef4444),
+      turbulence: 1.0,
+      clearance: 0.35
+    };
+
+    window.addEventListener('mousemove', (e) => {
+      viewState.mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+      viewState.mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Animation Loop
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      const elapsed = clock.getElapsedTime();
+
+      globeMesh.rotation.y += dt * 0.14;
+      wireMesh.rotation.y -= dt * 0.08;
+      ring1.rotation.z += dt * 0.22;
+      ring2.rotation.z -= dt * 0.16;
+
+      // Smoothly interpolate particle & atmosphere colors
+      pMat.color.lerp(viewState.targetHex, 0.06);
+      atmoMat.color.lerp(viewState.targetHex, 0.06);
+      pMat.opacity = Math.max(0.22, 0.85 - viewState.clearance * 0.55);
+
+      // Animate 3D aerosol swirl
+      const posAttr = pGeo.attributes.position;
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        pAngles[i] += dt * pSpeeds[i] * viewState.turbulence;
+        const r = pBaseRadii[i] * (1 + viewState.clearance * 0.35);
+        const y = posAttr.getY(i);
+        posAttr.setX(i, Math.cos(pAngles[i]) * r * 0.92);
+        posAttr.setZ(i, Math.sin(pAngles[i]) * r * 0.92);
+        posAttr.setY(i, y + Math.sin(elapsed * 1.5 + i) * 0.0015);
+      }
+      posAttr.needsUpdate = true;
+
+      // Smooth Camera Transitions & Mouse Parallax
+      camera.position.z += (viewState.targetZ - camera.position.z) * 0.06;
+      camera.position.x += (viewState.mouseX * 1.15 - camera.position.x) * 0.05;
+      camera.position.y += ((viewState.targetY - viewState.mouseY * 0.75) - camera.position.y) * 0.05;
+      camera.lookAt(0, 0, 0);
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // UI & Telemetry Controller
+    const appState = {
+      currentTab: 'lowEmissionRoutines',
+      currentAq: { name: 'New Delhi', country: 'India', usAqi: 188, pm25: 106.4, pm10: 162.0, no2: 48.2, o3: 36.0 },
+      currentPlan: null,
+      completedIds: new Set()
+    };
+
+    function syncSimulator() {
+      const commute = document.getElementById('commute').value;
+      const homeSetup = document.getElementById('homeSetup').value;
+      const carFreeDays = Number(document.getElementById('carFreeDays').value);
+      const filterHours = Number(document.getElementById('filterHours').value);
+
+      document.getElementById('carFreeVal').textContent = `${carFreeDays} day${carFreeDays === 1 ? '' : 's'}`;
+      document.getElementById('filterVal').textContent = `${filterHours} hr${filterHours === 1 ? '' : 's'}`;
+
+      const meta = window.AeroCare.classifyAQI(appState.currentAq.usAqi);
+      const kpi = window.AeroCare.calculateImpactMetrics(commute, homeSetup, meta.level, carFreeDays, filterHours);
+
+      document.getElementById('co2-saved').textContent = kpi.co2Weekly;
+      document.getElementById('pm-exposure').textContent = kpi.pmReduction;
+      document.getElementById('health-score').textContent = kpi.safetyGain;
+
+      // Dynamically clear 3D smog particles as user increases clean-air habits!
+      viewState.clearance = kpi.clearanceRatio;
+      if (viewState.camMode === 'clean') {
+        viewState.targetHex.setHex(0x10b981);
+      }
+    }
+
+    function renderCards() {
+      const box = document.getElementById('action-cards');
+      if (!appState.currentPlan) return;
+      const items = appState.currentPlan[appState.currentTab] || [];
+      const s = window.AeroCare.sanitizeText;
+
+      box.innerHTML = items.map((item, idx) => {
+        const id = `${appState.currentTab}-${idx}`;
+        const checked = appState.completedIds.has(id);
+        return `
+          <div class="act-card ${checked ? 'done' : ''}">
+            <input type="checkbox" class="act-check" id="chk-${id}" data-id="${id}" ${checked ? 'checked' : ''} aria-label="Activate habit" />
+            <div class="act-body">
+              <label for="chk-${id}" style="cursor:pointer; font-weight:500;"><p>${s(item.action)}</p></label>
+              <span class="impact-pill">Impact: ${s(item.impact)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const total = Object.values(appState.currentPlan).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
+      document.getElementById('habit-progress').textContent = `${appState.completedIds.size} / ${total} Habits Active`;
+    }
+
+    async function executeAnalysis() {
+      const city = document.getElementById('city').value.trim();
+      const household = document.getElementById('household').value;
+      const commute = document.getElementById('commute').value;
+      const homeSetup = document.getElementById('homeSetup').value;
+      const apiKey = document.getElementById('apiKey').value.trim();
+
+      const btn = document.getElementById('generate-btn');
+      const statusEl = document.getElementById('status-msg');
+      if (!city) { statusEl.textContent = 'Enter a target city name.'; return; }
+
+      btn.disabled = true;
+      btn.textContent = 'Scanning Atmosphere & Gemini...';
+      statusEl.textContent = `Locking satellite & ground telemetry for ${city}...`;
+
+      try {
+        const aq = await window.AeroCare.fetchLiveAirQuality(city);
+        appState.currentAq = aq;
+        const meta = window.AeroCare.classifyAQI(aq.usAqi);
+        const profile = { city, household, commute, homeSetup };
+
+        let result;
+        if (apiKey) {
+          document.getElementById('ai-pill').textContent = 'GEMINI 3.8 ACTIVE';
+          try {
+            const prompt = window.AeroCare.buildPrompt(profile, aq);
+            result = await window.AeroCare.callGeminiAPI(apiKey, prompt);
+          } catch (err) {
+            result = window.AeroCare.generateOfflineFallbackPlan(profile, aq);
+            result.engine += ' (Fallback)';
+          }
+        } else {
+          result = window.AeroCare.generateOfflineFallbackPlan(profile, aq);
+        }
+
+        appState.currentPlan = result.plan;
+        appState.completedIds.clear();
+
+        // Update 3D Scene Aesthetics to match live AQI severity
+        if (viewState.camMode !== 'clean') {
+          viewState.targetHex.setHex(meta.hex);
+        }
+        viewState.turbulence = aq.usAqi > 150 ? 1.65 : aq.usAqi > 90 ? 1.0 : 0.55;
+
+        // Update Spatial HUD
+        document.getElementById('location-title').textContent = `${aq.name}${aq.country ? ', ' + aq.country : ''}`;
+        document.getElementById('health-advisory').textContent = meta.advisory;
+        const badge = document.getElementById('severity-badge');
+        badge.textContent = `US AQI ${aq.usAqi} • ${meta.level.toUpperCase()}`;
+        badge.style.color = meta.color;
+        badge.style.borderColor = meta.color;
+
+        document.getElementById('aqi-value').textContent = aq.usAqi;
+        document.getElementById('aqi-value').style.color = meta.color;
+        document.getElementById('pm25-val').textContent = `${aq.pm25}µg`;
+        document.getElementById('pm10-val').textContent = `${aq.pm10}µg`;
+        document.getElementById('no2-val').textContent = `${aq.no2}µg`;
+        document.getElementById('o3-val').textContent = `${aq.o3}µg`;
+        document.getElementById('engine-label').textContent = result.engine;
+
+        syncSimulator();
+        renderCards();
+        statusEl.textContent = '';
+      } catch (err) {
+        statusEl.textContent = `Telemetry Notice: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Synthesize 3D Smog Action Plan';
+      }
+    }
+
+    // Bind Controls
+    document.getElementById('advisor-form').addEventListener('submit', (e) => { e.preventDefault(); executeAnalysis(); });
+    document.getElementById('carFreeDays').addEventListener('input', syncSimulator);
+    document.getElementById('filterHours').addEventListener('input', syncSimulator);
+
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        document.getElementById('city').value = chip.dataset.city;
+        executeAnalysis();
+      });
+    });
+
+    document.querySelectorAll('.cam-btn[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cam-btn[data-cam]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const mode = btn.dataset.cam;
+        viewState.camMode = mode;
+        const meta = window.AeroCare.classifyAQI(appState.currentAq.usAqi);
+        if (mode === 'orbit') {
+          viewState.targetZ = 7.6; viewState.targetY = 0.4;
+          viewState.targetHex.setHex(meta.hex);
+        } else if (mode === 'vortex') {
+          viewState.targetZ = 4.6; viewState.targetY = 0.15;
+          viewState.targetHex.setHex(meta.hex);
+        } else if (mode === 'clean') {
+          viewState.targetZ = 6.2; viewState.targetY = 0.3;
+          viewState.targetHex.setHex(0x10b981);
+          viewState.clearance = 0.85;
+        }
+      });
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+        appState.currentTab = tab.dataset.tab;
+        renderCards();
+      });
+    });
+
+    document.getElementById('action-cards').addEventListener('change', (e) => {
+      if (e.target.classList.contains('act-check')) {
+        const id = e.target.dataset.id;
+        if (e.target.checked) appState.completedIds.add(id);
+        else appState.completedIds.delete(id);
+        renderCards();
+      }
+    });
+
+    document.getElementById('copy-btn').addEventListener('click', () => {
+      if (!appState.currentPlan) return;
+      const report = `AeroCare 3D Report — ${appState.currentAq.name} (US AQI ${appState.currentAq.usAqi})\n` +
+        Object.entries(appState.currentPlan).map(([k, list]) =>
+          `\n[${k.toUpperCase()}]\n` + list.map(i => `- ${i.action} (${i.impact})`).join('\n')
+        ).join('\n');
+      navigator.clipboard.writeText(report);
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy Report'; }, 2000);
+    });
+
+    window.addEventListener('DOMContentLoaded', executeAnalysis);
+  </script>
+</body>
+</html>
